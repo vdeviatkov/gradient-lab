@@ -3,7 +3,8 @@
 [Topic and measured results](../README.md) · [Mathematics](../idea.md) ·
 [Python conventions](../../../docs/implementations/pure-python.md)
 
-[Model](model.py) · [Gradient check](gradient_check.py) · [Public API](__init__.py) ·
+[Model](model.py) · [Gradient check](gradient_check.py) · [Checkpoints](checkpoint.py) ·
+[Public API](__init__.py) ·
 [Experiment](experiment.py) · [Tests](tests/test_backpropagation.py)
 
 ```bash
@@ -60,6 +61,15 @@ summation for floats, so each loss over many samples carries less round-off. Rep
 at `4.102e-10`, against C++'s `4.052e-10`. The round-off floor of a gradient check is a property
 of how accurately the loss is computed, not only of `epsilon`.
 
+`save(path)` and `FeedForwardNetwork.load(path)` use the [checkpoint](checkpoint.py) format of
+the C++ network: a text file with the architecture, the loss, and every parameter at 17
+significant digits. That precision round-trips every double exactly. The writer formats values
+as a C++ stream does, so a checkpoint from either language loads in the other. A Python file is
+byte-for-byte what C++ writes for the same parameters. The reader accepts format versions 1–3.
+It rejects a checkpoint that uses normalization, dropout, residual skips, or the leaky rectifier,
+which later C++ topics added and these networks do not implement, rather than restore a different
+function. `load` builds the class it is called on, so topic 09's subclass restores itself.
+
 [Tests](tests/test_backpropagation.py) cover:
 - the MT19937 reference output, initialization limits, and the parameter layout;
 - forward passes, losses, and gradients computed by hand, plus saturated logits;
@@ -67,7 +77,8 @@ of how accurately the loss is computed, not only of `epsilon`.
   architectures;
 - the second-order versus first-order error decay;
 - detection of a corrupted entry and the near-zero elementwise caveat;
-- XOR and three-class training, reproducibility, divergence, and invalid input.
+- XOR and three-class training, reproducibility, divergence, and invalid input;
+- exact checkpoint round trips, the C++ text byte for byte, older versions, and rejected files.
 
 [Experiment tests](tests/test_backpropagation_experiment.py) check the interleaved spiral splits
 and the C++-matching initialization. They also run a 100-epoch version of the experiment that

@@ -35,6 +35,6 @@ trajectories up to floating-point reduction order. The [experiment](experiment.p
 protocol with this backend's network and checker.
 
 [Tests](tests/test_torch_backpropagation.py) mirror the NumPy suite: scalar agreement, matching
-training trajectories, view aliasing, the checker and error orders, stability, invalid input, and
-the full experiment. They add the autograd oracle and the detachment of tensor inputs that require
+training trajectories, view aliasing, the checker and error orders, stability, invalid input,
+byte-identical checkpoints, and the full experiment. They add the autograd oracle and the detachment of tensor inputs that require
 gradients. Only CPU behavior is tested.

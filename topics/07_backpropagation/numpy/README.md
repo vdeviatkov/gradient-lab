@@ -52,4 +52,5 @@ NumPy runtime warnings. Saturated logits use `logaddexp` and max-shifted log-sum
   `rtol=1e-11`;
 - view aliasing, the checker against scalar `check_gradient`, and error-order ratios;
 - stable losses, divergence, and invalid input;
+- checkpoints (`save`, `load`, shared with the scalar model) byte-identical to the scalar files;
 - the full experiment, including the recorded scalar training results.

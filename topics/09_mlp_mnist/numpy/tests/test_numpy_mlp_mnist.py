@@ -132,3 +132,25 @@ def test_real_mnist_subset_matches_the_scalar_protocol(tmp_path):
     assert result.validation_per_epoch == reference.validation_per_epoch
     assert result.mlp_confusion == reference.mlp_confusion
     assert result.linear_confusion == reference.linear_confusion
+
+
+@pytest.mark.skipif(not HAS_MNIST, reason="MNIST is not downloaded; see scripts/download_mnist.sh")
+def test_full_mnist_experiment_reproduces_the_recorded_run(tmp_path):
+    result = run_experiment(checkpoint=tmp_path / "best.checkpoint")  # Enforces the criteria.
+    # Recorded on 2026-10-29 with seed 20260911; every Python backend printed the same values.
+    assert result.selected.name == "128 ReLU, lr 0.50"
+    assert [round(c.validation_accuracy, 4) for c in result.candidates] == [
+        0.9690,
+        0.9672,
+        0.9750,
+        0.9810,
+    ]
+    assert result.best_epoch == 14 and round(result.best_validation, 4) == 0.9833
+    assert round(result.mlp.accuracy, 4) == 0.9805 and round(result.mlp.macro_f1, 4) == 0.9804
+    assert round(result.linear.accuracy, 4) == 0.9191
+    assert [result.mlp_confusion[a][p] for a, p in ((5, 3), (4, 9), (7, 9), (8, 3))] == [
+        10,
+        8,
+        9,
+        5,
+    ]

@@ -7,14 +7,17 @@
 # Linux with a CUDA GPU; Triton publishes Linux wheels only.
 python -m pip install -e ".[dev,numpy,triton]"
 python -m ml_scratch.triton.softmax_mnist.experiment
+python -m ml_scratch.triton.mlp_mnist.experiment
 python -m pytest topics/*/triton/tests
 
 # Linux without a GPU: run the same kernels on Triton's CPU interpreter.
 TRITON_INTERPRET=1 python -m pytest topics/*/triton/tests
 ```
 
-Topic 08 owns the first Triton implementation, under `triton/`, installed as
-`ml_scratch.triton.<model>` through the explicit [package map](../../pyproject.toml). Triton is
+Topics 08 and 09 own Triton implementations under `triton/`, installed as
+`ml_scratch.triton.<model>` through the explicit [package map](../../pyproject.toml). Topic 09
+reuses topic 08's kernels as the output layer and every layer's gradient update, and adds only a
+dense-layer kernel and a hidden-delta kernel. Triton is
 used where a hand-written kernel teaches something the array backends hide: tiling, explicit
 loads and masks, data movement, and fusion. The other backends reach those topics only through
 library calls. Torch supplies device tensors, memory allocation, and host-side bookkeeping.
@@ -35,6 +38,10 @@ Two Triton-specific rules apply:
   runtime size. This lets similar launches share a compilation, and it keeps the kernels runnable
   under `TRITON_INTERPRET=1`, whose interpreter cannot use a runtime integer as a loop bound with
   current NumPy.
+
+Kernels use only operations the interpreter implements. Topic 09, for example, computes tanh
+from `exp` and `log`, because `libdevice.tanh` runs on the GPU but not under the interpreter.
+Module-level constants that a kernel reads must be `tl.constexpr` instances.
 
 Tests skip unless Triton is importable and either a CUDA device or `TRITON_INTERPRET=1` is
 present. GitHub's runners have no GPU, so CI runs the Triton tests under the interpreter.

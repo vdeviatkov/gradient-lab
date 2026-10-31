@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
 
 This experiment puts one hidden layer in front of the softmax classifier of
 [experiment 08](../08_softmax_mnist/README.md) and measures what that buys, under identical
@@ -42,11 +42,19 @@ the same machine.
 cmake -S . -B build
 cmake --build build
 ./build/cpp_mlp_mnist
+
+# Python backends (after installing the checkout)
+python -m ml_scratch.pure.mlp_mnist.experiment      # about 45 minutes
+python -m ml_scratch.numpy.mlp_mnist.experiment     # needs .[numpy]
+python -m ml_scratch.pytorch.mlp_mnist.experiment   # needs .[pytorch]
+python -m ml_scratch.triton.mlp_mnist.experiment    # Linux + CUDA, needs .[triton]
 ```
 
 Expect roughly four minutes: 25 epochs at about 5.7 s each, plus the architecture search and the
 linear baseline. The checkpoint is written to `data/mlp_mnist_best.checkpoint`, inside the ignored
-`data/` directory.
+`data/` directory. The Python backends write `data/mlp_mnist_best.<backend>.checkpoint` in the
+same text format, so each language can restore the other's file (`--checkpoint` overrides the
+path).
 
 The executable prints only values measured during the current run. It exits unsuccessfully unless
 the MLP beats the linear model, the restored checkpoint reproduces the best validation accuracy
@@ -127,3 +135,85 @@ What remains is different in character: the MLP's largest single confusion cells
 digits and spread thinly across many pairs, which is the residual a fully connected model still
 carries because it has no built-in notion of locality or translation. That is the argument for the
 convolutional milestone.
+
+## Python, NumPy, PyTorch, and Triton reproduction
+
+Measured on 2026-10-29, seed `20260911`, with the experiment commands listed under
+[Running it](#running-it):
+- **Pure Python, NumPy, and PyTorch:** CPython 3.14.7, NumPy 2.5.4, and PyTorch 2.14.1 (CPU
+  float64) on macOS 26.3.1 (arm64).
+- **Triton:** an NVIDIA GeForce RTX 5080 (driver 615.71.09) under Ubuntu 24.04 with CPython
+  3.12.3, PyTorch 2.11.0+cu128, and Triton 3.6.0, in float64.
+
+All four runs met every criterion listed above. They printed **identical output** apart from
+wall-clock time, through 25 epochs of non-convex training: the same search table, every
+per-epoch loss and validation accuracy, the same checkpointed epoch, and the same confusion
+matrices. Each backend reuses its topic 07 network and topic 08 softmax model. They share the
+C++ initialization (topic 07 reproduces `std::mt19937` exactly), the pixel scaling, and a local
+`random.Random` shuffle stream. C++'s `std::shuffle` is not specified across standard libraries,
+so the trajectory differs from the C++ run above.
+
+| Configuration | Parameters | Train loss | Validation accuracy |
+|---|---:|---:|---:|
+| 64 ReLU, lr 0.10 | 50890 | 0.1145 | 0.9690 |
+| 64 tanh, lr 0.10 | 50890 | 0.1334 | 0.9672 |
+| 128 ReLU, lr 0.10 | 101770 | 0.0942 | 0.9750 |
+| 128 ReLU, lr 0.50 | 101770 | 0.0326 | **0.9810** |
+
+The ranking is the same as C++'s, and so is the selected network: 128 ReLU at learning rate 0.50.
+
+| Epoch | Training loss | Validation accuracy |
+|---:|---:|---:|
+| 1 | 0.1217 | 0.9668 |
+| 5 | 0.0375 | 0.9797 |
+| 10 | 0.0188 | 0.9763 |
+| 14 | 0.0029 | **0.9833** |
+| 15 | 0.0022 | 0.9833 |
+| 20 | 0.0011 | 0.9818 |
+| 25 | 0.0008 | 0.9818 |
+
+The shape matches C++: training loss falls to 0.0008 while validation accuracy peaks mid-run
+(epoch 14 here, 15 in C++) and then drifts down. Epoch 15 tied 0.9833, and the strict-improvement
+rule kept epoch 14. The checkpoint from epoch 14 was restored from disk and reproduced 0.9833
+exactly.
+
+| Model | Parameters | Test accuracy | Macro F1 |
+|---|---:|---:|---:|
+| softmax regression, lr 0.50 | 7850 | 0.9191 | 0.9179 |
+| MLP, 128 ReLU | 101770 | **0.9805** | 0.9804 |
+
+The test error rate fell from `0.0809` to `0.0195`, a **75.9% reduction** (C++: 76.1%). Per-digit
+F1 rose for every digit, most for 5 (0.8676 to 0.9792) and 8 (0.8684 to 0.9784), the two digits
+the linear model handled worst. The spread across digits narrowed from 0.8676–0.9712 to
+0.9743–0.9904.
+
+The four confusions the driver watches were chosen from the C++ linear run. This linear run made
+far fewer of them (5 as 3: 18, 4 as 9: 12, 7 as 9: 25, 8 as 3: 27), so the MLP's counts there
+(10, 8, 9, 5) say less. The C++ claim is therefore checked against this run's own worst linear
+confusions. These counts come from the same models, but the driver does not print them:
+
+| Confusion | Linear | MLP | Reduction |
+|---|---:|---:|---:|
+| 9 predicted as 4 | 61 | 7 | 89% |
+| 8 predicted as 5 | 59 | 2 | 97% |
+| 3 predicted as 5 | 40 | 5 | 88% |
+| 2 predicted as 8 | 38 | 10 | 74% |
+| 9 predicted as 7 | 27 | 4 | 85% |
+| 8 predicted as 3 | 27 | 5 | 81% |
+
+Five of the six fell by more than the 75.9% overall reduction, so the conclusion holds for this
+trajectory too: the hidden layer removed the overlapping-ink structure that limited the linear
+model. The MLP's 195 test errors spread over 62 off-diagonal cells, and none holds more than 10.
+
+The linear baseline uses the C++ experiment 08 setting, learning rate 0.50, so both protocols
+match. It scored 0.9191 here, against 0.9231 for the 0.10 the Python experiment 08 selected and
+0.9221 for C++. The comparison is therefore slightly more favorable to the MLP than it would be
+against the best linear model.
+
+Wall-clock time for the 25-epoch loop, including each epoch's validation pass and checkpoint
+writes, was 2354.26 s for pure Python, 6.26 s for NumPy, 14.17 s for PyTorch on the CPU, and
+12.70 s for Triton on the GPU. These are recorded as measured, not as a benchmark; see topic 08
+for why these backends are not comparable on speed. The checkpoint the C++ run left in `data/`
+also loads into the Python networks. Restored in NumPy, it reproduced the recorded C++ test
+accuracy of 0.9814. Re-saved from pure Python, all 101770 values were byte-identical to the C++
+file.

@@ -1,6 +1,6 @@
 # What a hidden layer adds
 
-[Topic and experiment](README.md) · [C++](cpp/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md)
 
 The gradients used here are the general ones derived in
 [the backpropagation notes](../07_backpropagation/idea.md). This note is about what changes when a hidden

@@ -17,9 +17,27 @@ Loop bounds are constexpr for the reasons given in topic 08's kernels.
 
 import triton
 import triton.language as tl
-from triton.language.extra import libdevice
 
-IDENTITY, SIGMOID, TANH, RELU = 0, 1, 2, 3
+# Kernels may read a global only when it is a constexpr instance.
+IDENTITY, SIGMOID, TANH, RELU = (tl.constexpr(code) for code in range(4))
+
+
+@triton.jit
+def _tanh(z):
+    """tanh from exp and log only, so the GPU and TRITON_INTERPRET=1 run the same code.
+
+    libdevice.tanh is unavailable to the interpreter. tanh|z| = -m / (2 + m) with
+    m = expm1(-2|z|), and m must be accurate for small |z|, where exp(u) - 1 cancels. Kahan's
+    expm1, (exp(u) - 1) u / log(exp(u)), divides out the rounding error of exp(u) and is accurate
+    to a few ulps; beyond |u| = 1 there is no cancellation and exp(u) - 1 is used directly.
+    """
+    u = -2.0 * tl.abs(z)
+    e = tl.exp(u)
+    near = (tl.abs(u) < 1.0) & (e != 1.0)
+    safe = tl.where(near, e, 0.5)  # Keeps the unselected lanes free of 0 / 0 and log(0).
+    m = tl.where(near, (safe - 1.0) * u / tl.log(safe), tl.where(e == 1.0, u, e - 1.0))
+    magnitude = -m / (2.0 + m)
+    return tl.where(z < 0, -magnitude, magnitude)
 
 
 @triton.jit
@@ -29,7 +47,7 @@ def _activate(z, ACTIVATION: tl.constexpr):
         e = tl.exp(-tl.abs(z))
         return tl.where(z >= 0, 1.0 / (1.0 + e), e / (1.0 + e))
     elif ACTIVATION == TANH:
-        return libdevice.tanh(z)
+        return _tanh(z)
     elif ACTIVATION == RELU:
         return tl.maximum(z, 0.0)
     else:

@@ -13,13 +13,14 @@ python -m ml_scratch.pytorch.pca_kmeans.experiment
 python -m ml_scratch.pytorch.decision_tree.experiment
 python -m ml_scratch.pytorch.backpropagation.experiment
 python -m ml_scratch.pytorch.softmax_mnist.experiment
+python -m ml_scratch.pytorch.mlp_mnist.experiment
 python -m pytest topics/*/pytorch/tests
 ```
 
-Topics 01–08 own implementations under `pytorch/`, installed as `ml_scratch.pytorch.<model>`
+Topics 01–09 own implementations under `pytorch/`, installed as `ml_scratch.pytorch.<model>`
 through the explicit [package map](../../pyproject.toml). Their `ml-pytorch-*` entry points invoke
 the same experiments. Pure-Python and NumPy imports do not require Torch. The existing `pytorch`
-extra also installs torchvision for later image topics; these eight implementations use Torch alone.
+extra also installs torchvision for later image topics; these nine implementations use Torch alone.
 
 These are CPU float64 educational models. Inputs are converted to CPU float64 and detached at
 the boundary; externally supplied autograd graphs do not flow through the public data API. Model
