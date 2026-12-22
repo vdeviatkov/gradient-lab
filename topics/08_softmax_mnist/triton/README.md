@@ -8,7 +8,7 @@
 
 ```bash
 # Linux with a CUDA GPU (Triton ships Linux wheels only)
-python -m pip install -e ".[dev,numpy,triton]"
+python -m pip install -e ".[dev,triton]"
 python -m ml_scratch.triton.softmax_mnist.experiment
 # Equivalent installed command: ml-triton-softmax-mnist
 python -m pytest topics/08_softmax_mnist/triton/tests
@@ -36,7 +36,7 @@ A training step is two fused float64 [kernels](kernels.py):
 `gradient()` launches the same pair with the update switched off (`APPLY=False`). Evaluation,
 which covers loss, predictions, and the confusion matrix, uses only `softmax_rows`, in 8192-row
 launches. The host model mirrors the other backends' API: parameters live in one flat float64
-device tensor with weight and bias views. The scalar shuffle stream's order is uploaded once per
+device tensor with weight and bias views. The shared shuffle stream's order is uploaded once per
 epoch.
 
 Two precision details matter, and tests pin both:
@@ -44,22 +44,22 @@ Two precision details matter, and tests pin both:
   `1 / B`, the learning rate, and the L2 coefficient that way, and its parameters drifted from
   NumPy's by 1e-9 after three epochs. Now `1 / B` is computed in-kernel from the integer size, and
   the hyperparameters arrive as a two-element float64 device array. The trajectories agree with
-  the scalar model within `rtol=1e-13`.
+  the NumPy model within `rtol=1e-13`.
 - **Compile-time loop bounds.** The feature count `D` is a `constexpr`. The batch loop runs to
   `MAX_B`, the batch size rounded up to a power of two, and the true size is used only in masks.
   Full and partial training batches share one compiled kernel. This also lets the kernels run
   under `TRITON_INTERPRET=1`. The interpreter wraps runtime integers in one-element NumPy arrays,
   which current NumPy refuses to turn into a Python loop bound.
 
-The [experiment](experiment.py) is the scalar protocol with this backend. On an RTX 5080 its
-output equalled the scalar output exactly, apart from wall-clock time; see the
-[topic results](../README.md#python-numpy-pytorch-and-triton-reproduction). This model is float64
+The [experiment](experiment.py) is the shared protocol with this backend. On an RTX 5080 its
+output equalled the NumPy output exactly, apart from wall-clock time; see the
+[topic results](../README.md#numpy-pytorch-and-triton-reproduction). This model is float64
 and launches two small kernels per 64-image batch, so its timing says nothing about what a
 float32, larger-batch GPU kernel could do. No speedup is claimed.
 
 [Tests](tests/test_triton_softmax_regression.py) skip unless Triton is installed and either a
 CUDA device or `TRITON_INTERPRET=1` is present. They cover:
-- trajectories, gradients, predictions, probabilities, and confusion matrices against the scalar
+- trajectories, gradients, predictions, probabilities, and confusion matrices against the NumPy
   model, for 4, 10, and 17 classes (17 pads to a 32-wide tile) and odd feature counts and batch
   sizes;
 - equality of the byte and float paths, bit-reproducibility, and chunked evaluation;

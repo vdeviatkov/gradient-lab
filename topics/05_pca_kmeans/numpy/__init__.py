@@ -12,7 +12,7 @@ from .model import (
     PrincipalComponentAnalysis,
     SymmetricEigenDecomposition,
     covariance_matrix,
-    jacobi_eigen_decomposition,
+    symmetric_eigen_decomposition,
 )
 
 __all__ = [
@@ -25,5 +25,5 @@ __all__ = [
     "PrincipalComponentAnalysis",
     "SymmetricEigenDecomposition",
     "covariance_matrix",
-    "jacobi_eigen_decomposition",
+    "symmetric_eigen_decomposition",
 ]

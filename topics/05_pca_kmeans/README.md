@@ -2,9 +2,9 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
 
-The C++ and pure-Python experiments build a synthetic dataset whose structure is known in advance, then checks
+The C++ and NumPy experiments build a synthetic dataset whose structure is known in advance, then check
 whether unsupervised methods recover it.
 
 ## Dataset
@@ -48,8 +48,8 @@ specified bit-for-bit and the dataset should be identical on every standard libr
 After [Python setup](../../docs/getting-started.md), run:
 
 ```bash
-python -m ml_scratch.pure.pca_kmeans.experiment
-# Installed command: ml-pca-kmeans
+python -m ml_scratch.numpy.pca_kmeans.experiment
+# Installed command: ml-numpy-pca-kmeans
 ```
 
 Build and run C++:
@@ -97,45 +97,14 @@ are enough for either one. Clustering the projection was marginally cheaper in i
 two discarded components carry only noise, and it lost no purity.
 
 
-## Pure-Python result and comparison
-
-Measured on 2026-10-17 with CPython 3.14.7 on macOS 26.3.1 (arm64), seed `20260907`,
-using the same 72 / 24 / 24 splits, covariance normalization,
-component/sign conventions, cluster-count grid, ten restarts, and centroid-movement threshold as
-C++. The dataset-only splitmix64/Box-Muller stream matches the C++ data generator. The Python
-learner uses its own local `random.Random` stream, so k-means starts need not match C++'s
-`std::mt19937` starts even with the same seed.
-
-The PCA spectrum and all four test reconstruction errors match the recorded C++ values above at
-six decimal places. Validation again selects `k=3`. The first five validation inertias also match;
-at `k=6`, Python measures `16.023206`, compared with C++'s recorded `15.690816`. Different
-initializations find different local minima; neither value changes the elbow selection.
-
-| Python clustering | Train inertia | Test inertia | Test purity | Iterations |
-|---|---:|---:|---:|---:|
-| Single cluster | 1288.962690 | 396.979729 | 0.333333 | 2 |
-| k-means++ on raw features | 80.253355 | 20.942124 | 1.000000 | 2 |
-| Random initialization on raw features | 80.253355 | 20.942124 | 1.000000 | 3 |
-| k-means++ on PCA-2 | 79.917241 | 20.848189 | 1.000000 | 2 |
-
-All four fits converge in this run. The test inertias/purities match the recorded C++ results at
-printed precision. Inertias in raw and projected coordinates are different objectives: dropping
-noise dimensions lowers distances, so the smaller projected inertia alone is not evidence of
-better clustering. Purity and the reconstruction measurement confirm recovery on this synthetic
-fixture; they do not establish general performance on arbitrary datasets.
-
-See the [Python implementation notes](python/README.md) for APIs, convergence reporting, tests,
-and deliberate solver-safety differences. No labels enter PCA fitting, k-means fitting, or
-cluster-count selection.
-
 ## NumPy reproduction
 
 Measured on 2026-10-20 with CPython 3.14.7 and NumPy 2.5.4 on macOS 26.3.1 (arm64).
-Command: `python -m ml_scratch.numpy.pca_kmeans.experiment` after installing `.[numpy]`.
+Command: `python -m ml_scratch.numpy.pca_kmeans.experiment`.
 Reported quantities are measured losses, predictions, and iteration counts from the current run;
 no runtime comparison is claimed. See the [NumPy implementation](numpy/README.md) for conventions.
 
-Seed `20260907` reuses the scalar splitmix64 Gaussian fixture: 120 rows, four features,
+Seed `20260907` reuses the shared splitmix64 Gaussian fixture: 120 rows, four features,
 three groups, with train/validation/test sizes 72/24/24. PCA is centered using training means only;
 no standardization is applied. K-means uses 10 restarts, 300 iterations, squared-movement tolerance
 `1e-12`, and restart seeds `20260907..20260916`.

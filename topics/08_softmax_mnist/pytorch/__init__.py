@@ -1,6 +1,6 @@
 """PyTorch batched softmax regression over byte-stored images."""
 
-from ml_scratch.pure.softmax_mnist.model import SoftmaxTrainingConfig, SoftmaxTrainingResult
+from ml_scratch.numpy.softmax_mnist.config import SoftmaxTrainingConfig, SoftmaxTrainingResult
 
 from .model import ByteImageDataset, DenseDataset, SoftmaxRegression, byte_images, softmax
 

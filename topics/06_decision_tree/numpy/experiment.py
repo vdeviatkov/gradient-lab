@@ -1,11 +1,10 @@
-"""Depth selection and reduced-error pruning on the scalar experiment's seeded noisy dataset."""
+"""Depth selection and reduced-error pruning on a seeded noisy dataset."""
 
 import argparse
 from dataclasses import dataclass
 
-from ml_scratch.pure.decision_tree.experiment import SEED, build_dataset
-
 from .model import DecisionTreeClassifier, DecisionTreeConfig
+from .protocol import SEED, build_dataset
 
 DEPTHS = range(1, 13)
 

@@ -11,35 +11,30 @@ from ml_scratch.numpy.linear_regression import (
     standardize,
 )
 from ml_scratch.numpy.linear_regression.experiment import run_experiment
-from ml_scratch.pure.linear_regression import LinearRegression as ScalarRegression
-from ml_scratch.pure.linear_regression.experiment import TEST, TRAIN
+from ml_scratch.numpy.linear_regression.protocol import TEST, TRAIN
 
 DATA = (((-1, 2), 3), ((0, -1), 0), ((1, 1), 5), ((2, 0), 6))
 
 
 def test_closed_form_elimination_pivoting_and_singular_rejection():
     np.testing.assert_allclose(solve_linear_system([[0, 2], [1, 3]], [4, 7]), [1, 2])
-    model, scalar = LinearRegression(2), ScalarRegression(2)
+    model = LinearRegression(2)
     model.fit_closed_form(DATA)
-    scalar.fit_closed_form(DATA)
-    np.testing.assert_allclose(model.weights, scalar.weights, atol=1e-12)
-    assert model.bias == pytest.approx(scalar.bias)
-    assert model.r_squared(DATA) == pytest.approx(scalar.r_squared(DATA))
+    x, y = zip(*DATA, strict=True)
+    design = np.column_stack((x, np.ones(len(y))))
+    reference = np.linalg.lstsq(design, y, rcond=None)[0]
+    np.testing.assert_allclose([*model.weights, model.bias], reference, atol=1e-12)
+    assert model.r_squared(DATA) > 0.9
     with pytest.raises(ValueError):
         model.fit_closed_form((((0, 0), 0), ((1, 1), 1)))
     with pytest.raises(ValueError):
         solve_linear_system([[1, 2]], [0])
 
 
-def test_gradient_against_central_differences_and_scalar():
+def test_gradient_against_central_differences():
     model = LinearRegression(2)
     model.weights[:], model.bias = [0.4, -0.2], 0.7
-    scalar = ScalarRegression(2)
-    scalar.weights, scalar.bias = list(model.weights), model.bias
     weights, bias = model.gradient(DATA)
-    ref_w, ref_b = scalar.gradient(DATA)
-    np.testing.assert_allclose(weights, ref_w, atol=1e-14)
-    assert bias == pytest.approx(ref_b)
     eps = 1e-6
     for index in range(3):
         original = model.weights[index] if index < 2 else model.bias
@@ -60,14 +55,12 @@ def test_gradient_against_central_differences_and_scalar():
 
 
 @pytest.mark.parametrize("optimizer", list(Optimizer))
-def test_optimizer_training_matches_scalar(optimizer):
+def test_optimizer_training_is_reproducible(optimizer):
     config = TrainingConfig(
         optimizer=optimizer, learning_rate=0.02, max_epochs=40, batch_size=3, seed=29
     )
-    array, scalar = LinearRegression(2), ScalarRegression(2)
-    result, reference = array.fit(DATA, config), scalar.fit(DATA, config)
-    np.testing.assert_allclose(result.mse_per_epoch, reference.mse_per_epoch, atol=1e-13)
-    np.testing.assert_allclose(array.weights, scalar.weights, atol=1e-13)
+    result = LinearRegression(2).fit(DATA, config)
+    assert result.mse_per_epoch[-1] < result.mse_per_epoch[0]
     again = LinearRegression(2)
     assert again.fit(DATA, config) == result
 

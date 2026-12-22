@@ -1,8 +1,6 @@
-"""Run the scalar protocol (checks, step-size sweep, spiral training) on the NumPy backend."""
+"""Run the shared protocol (checks, step-size sweep, spiral training) on the NumPy backend."""
 
-from ml_scratch.pure.backpropagation import experiment as protocol
-
-from . import gradient_check
+from . import gradient_check, protocol
 from .model import FeedForwardNetwork
 
 

@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
 
 The experiments in every backend measure how depth control and pruning change overfitting, rather
 than reporting training accuracy alone.
@@ -41,8 +41,7 @@ cmake --build build
 ./build/cpp_decision_tree
 
 # Python (after installing the checkout)
-python -m ml_scratch.pure.decision_tree.experiment
-python -m ml_scratch.numpy.decision_tree.experiment    # needs .[numpy]
+python -m ml_scratch.numpy.decision_tree.experiment
 python -m ml_scratch.pytorch.decision_tree.experiment  # needs .[pytorch]
 ```
 
@@ -91,16 +90,6 @@ points of validation accuracy and 7 points of test accuracy, and its test accura
 best pre-pruned tree in the depth sweep (`0.8733` against `0.8600` at the selected depth). Only the
 validation improvement was optimized for; the test figures were measured once, afterwards.
 
-## Python reproduction
-
-Measured on 2026-10-20 with CPython 3.14.7, seed `20260908`. The Python depth sweep,
-selected depth (2), Gini/entropy validation and test accuracies, baseline, and pruning
-statistics match the C++ results above to the displayed four decimal places. The unlimited
-tree has 95 nodes; pruning performs four collapses and leaves 13 nodes, 7 leaves, depth 5,
-with train/validation/test accuracy `0.8567 / 0.8400 / 0.8733`.
-The Python generator uses the same splitmix64 stream and Box-Muller draw order;
-platform math-library rounding can still differ in the last bits.
-
 ## NumPy and PyTorch reproduction
 
 Measured on 2026-10-22 with CPython 3.14.7, NumPy 2.5.4, and PyTorch 2.14.1 (CPU float64) on
@@ -114,6 +103,6 @@ that depth, entropy gave `0.8433 / 0.7933 / 0.8667` train/validation/test. The u
 95 nodes, 48 leaves, and depth 12. Reduced-error pruning made four collapses and left 13 nodes,
 7 leaves, and depth 5, with train/validation/test accuracy `0.8567 / 0.8400 / 0.8733`. The
 majority baseline is `0.4867`. Beyond matching metrics, the tests check that both backends build
-the same node-by-node tree as pure Python and prune it in the same sequence. No runtime comparison
+the same node-by-node tree and prune it in the same sequence. No runtime comparison
 is claimed. See the [NumPy](numpy/README.md) and [PyTorch](pytorch/README.md) notes for the
 vectorized split sweep and the path-matrix pruning score.

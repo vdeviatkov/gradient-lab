@@ -2,20 +2,19 @@
 
 import argparse
 
-from ml_scratch.pure.logistic_regression.experiment import (
+from .model import (
+    BinaryLogisticRegression,
+    LogisticTrainingConfig,
+    classification_metrics,
+    select_threshold_for_f1,
+)
+from .protocol import (
     CANDIDATE_THRESHOLDS,
     SEED,
     TEST_DATA,
     TRAINING_DATA,
     VALIDATION_DATA,
     ExperimentResult,
-)
-
-from .model import (
-    BinaryLogisticRegression,
-    LogisticTrainingConfig,
-    classification_metrics,
-    select_threshold_for_f1,
 )
 
 

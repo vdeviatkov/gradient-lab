@@ -4,7 +4,7 @@ import math
 from numbers import Integral
 
 import torch
-from ml_scratch.pure.decision_tree import DecisionTreeConfig
+from ml_scratch.numpy.decision_tree.config import DecisionTreeConfig
 
 from ml_scratch.pytorch.validation import matrix, vector
 
@@ -188,7 +188,7 @@ class DecisionTreeClassifier:
             node = torch.where(internal, child, node)
 
     def predict(self, features):
-        """Predict one feature vector, matching the scalar API."""
+        """Predict one feature vector, matching the shared API."""
         self._require_fitted()
         row = vector(features, self.feature_count)
         return int(self.prediction[self._route(row[None, :])[0][0]])

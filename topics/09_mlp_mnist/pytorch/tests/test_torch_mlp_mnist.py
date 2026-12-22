@@ -2,9 +2,9 @@ import random
 
 import pytest
 import torch
-from ml_scratch.pure.mlp_mnist import ClassificationNetwork as ScalarNetwork
-from ml_scratch.pure.mlp_mnist.experiment import run_experiment as scalar_experiment
-from ml_scratch.pure.softmax_mnist.experiment import sparse_mnist
+from ml_scratch.numpy.mlp_mnist import ClassificationNetwork as NumpyNetwork
+from ml_scratch.numpy.mlp_mnist.experiment import run_experiment as numpy_experiment
+from ml_scratch.numpy.softmax_mnist.model import byte_images as numpy_images
 from ml_scratch.pytorch.mlp_mnist import (
     Activation,
     ClassificationNetwork,
@@ -16,7 +16,7 @@ from ml_scratch.pytorch.mlp_mnist import (
 from ml_scratch.pytorch.mlp_mnist import model as torch_model
 from ml_scratch.pytorch.mlp_mnist.experiment import run_experiment
 
-from ml_scratch.pure.mnist import FILES, mnist_directory
+from ml_scratch.mnist import FILES, mnist_directory
 
 
 def close(actual, expected, rtol=0.0, atol=0.0):
@@ -52,20 +52,20 @@ def byte_problem(count=150, width=23, classes=4, seed=2):
 
 
 @pytest.mark.parametrize("layers", ARCHITECTURES.values(), ids=ARCHITECTURES.keys())
-def test_training_and_evaluation_match_the_scalar_network(layers):
+def test_training_and_evaluation_match_the_numpy_network(layers):
     images, labels = byte_problem()
-    data, sparse = byte_images(images, labels, 23), sparse_mnist(images, labels, 23)
-    network, scalar = ClassificationNetwork(layers, SOFTMAX, 6), ScalarNetwork(layers, SOFTMAX, 6)
-    close(network.parameters(), scalar.parameters())
-    close(network.gradient(data), scalar.gradient(sparse), rtol=1e-12, atol=1e-16)
+    data, numpy_data = byte_images(images, labels, 23), numpy_images(images, labels, 23)
+    network, numpy = ClassificationNetwork(layers, SOFTMAX, 6), NumpyNetwork(layers, SOFTMAX, 6)
+    close(network.parameters(), numpy.parameters())
+    close(network.gradient(data), numpy.gradient(numpy_data), rtol=1e-12, atol=1e-16)
     config = NetworkTrainingConfig(learning_rate=0.5, max_epochs=4, batch_size=16, seed=7)
-    result, reference = network.fit(data, config), scalar.fit(sparse, config)
+    result, reference = network.fit(data, config), numpy.fit(numpy_data, config)
     close(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-12)
-    close(network.parameters(), scalar.parameters(), rtol=1e-11, atol=1e-14)
-    assert network.loss(data) == pytest.approx(scalar.loss(sparse), rel=1e-12)
-    assert network.predictions(data).tolist() == scalar.predictions(sparse)
-    assert network.confusion_matrix(data).tolist() == scalar.confusion_matrix(sparse)
-    assert network.accuracy(data) == scalar.accuracy(sparse)
+    close(network.parameters(), numpy.parameters(), rtol=1e-11, atol=1e-14)
+    assert network.loss(data) == pytest.approx(numpy.loss(numpy_data), rel=1e-12)
+    assert network.predictions(data).tolist() == numpy.predictions(numpy_data).tolist()
+    assert network.confusion_matrix(data).tolist() == numpy.confusion_matrix(numpy_data).tolist()
+    assert network.accuracy(data) == numpy.accuracy(numpy_data)
 
 
 @pytest.mark.parametrize("layers", ARCHITECTURES.values(), ids=ARCHITECTURES.keys())
@@ -108,8 +108,8 @@ def test_plain_examples_checkpoints_and_reproducibility(tmp_path):
     restored = ClassificationNetwork.load(path)
     assert type(restored) is ClassificationNetwork
     assert torch.equal(restored.parameters(), network.parameters())
-    # The file format is shared, so the scalar network restores the same function.
-    assert ScalarNetwork.load(path).parameters() == network.parameters().tolist()
+    # The file format is shared, so the numpy network restores the same function.
+    assert NumpyNetwork.load(path).parameters().tolist() == network.parameters().tolist()
 
 
 def test_divergence_and_invalid_input():
@@ -133,7 +133,7 @@ def test_divergence_and_invalid_input():
 
 
 @pytest.mark.skipif(not HAS_MNIST, reason="MNIST is not downloaded; see scripts/download_mnist.sh")
-def test_real_mnist_subset_matches_the_scalar_protocol(tmp_path):
+def test_real_mnist_subset_matches_the_numpy_protocol(tmp_path):
     options = {
         "max_samples": 1200,
         "search_epochs": 1,
@@ -143,7 +143,7 @@ def test_real_mnist_subset_matches_the_scalar_protocol(tmp_path):
         "check": False,
     }
     result = run_experiment(checkpoint=tmp_path / "torch.checkpoint", **options)
-    reference = scalar_experiment(checkpoint=tmp_path / "scalar.checkpoint", **options)
+    reference = numpy_experiment(checkpoint=tmp_path / "numpy.checkpoint", **options)
     for ours, theirs in zip(result.candidates, reference.candidates, strict=True):
         assert ours.validation_accuracy == theirs.validation_accuracy
         assert ours.final_loss == pytest.approx(theirs.final_loss, rel=1e-11)

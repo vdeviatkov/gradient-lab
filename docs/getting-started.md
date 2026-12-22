@@ -6,35 +6,30 @@ Run commands from the repository root unless a topic README says otherwise.
 
 ## Python
 
-Requires Python 3.11 or newer. The pure-Python models use only the standard library.
+Python 3.11 or newer is required. The base install includes NumPy for topics 01–09.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
-python -m ml_scratch.pure.perceptron.experiment
-python -m ml_scratch.pure.mlp.experiment
-python -m ml_scratch.pure.linear_regression.experiment
-python -m ml_scratch.pure.logistic_regression.experiment
+python -m ml_scratch.numpy.perceptron.experiment
+python -m ml_scratch.numpy.mlp.experiment
+python -m ml_scratch.numpy.linear_regression.experiment
+python -m ml_scratch.numpy.logistic_regression.experiment
 ```
 
-Each topic's Python README links its source and documents the module and installed CLI commands.
-See the [pure-Python conventions](implementations/pure-python.md) for the package layout.
-Use each command's `--help` to inspect its options.
-
-Optional dependencies are available with `python -m pip install -e ".[numpy]"`,
-`python -m pip install -e ".[pytorch]"`, and `python -m pip install -e ".[plotting]"`.
-NumPy implementations for topics 01–09 are available; for example,
-`python -m ml_scratch.numpy.perceptron.experiment`. See [NumPy conventions](implementations/numpy.md)
-for all commands. PyTorch versions for the same topics are available under `ml_scratch.pytorch`; see
-[PyTorch conventions](implementations/pytorch.md). To run the full Python test suite, install
-`.[dev,numpy,pytorch]`. Triton kernels (topics 08 and 09) need Linux and a CUDA GPU, or run on Triton's
+See [NumPy conventions](implementations/numpy.md) for model imports and experiment commands.
+Use `--help` to inspect each command. Install `.[pytorch]` for the [PyTorch implementations](implementations/pytorch.md)
+or `.[dev,pytorch]` for the complete CPU test suite. Plotting is available with `.[plotting]`.
+Triton kernels (topics 08 and 09) need Linux and a CUDA GPU, or run on Triton's
 CPU interpreter; see [Triton conventions](implementations/triton.md).
 Check [implementation status](../README.md#topics) for other backends.
 
 ## C++
 
-Requires CMake 3.20 or newer and a compiler supporting C++20. No third-party library is required.
+Requires CMake 3.20 or newer, a compiler supporting C++20, and LAPACK, which topic 05's PCA uses for
+its eigendecomposition. macOS provides it in the Accelerate framework. On Debian or Ubuntu, install
+it with `sudo apt-get install liblapack-dev`. No other third-party library is required.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

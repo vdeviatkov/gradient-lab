@@ -4,7 +4,7 @@ import math
 import random
 
 import torch
-from ml_scratch.pure.pca_kmeans.kmeans import (
+from ml_scratch.numpy.pca_kmeans.config import (
     KMeansConfig,
     KMeansInitialization,
     KMeansRestartSummary,

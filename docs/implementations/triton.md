@@ -5,7 +5,7 @@
 
 ```bash
 # Linux with a CUDA GPU; Triton publishes Linux wheels only.
-python -m pip install -e ".[dev,numpy,triton]"
+python -m pip install -e ".[dev,triton]"
 python -m ml_scratch.triton.softmax_mnist.experiment
 python -m ml_scratch.triton.mlp_mnist.experiment
 python -m pytest topics/*/triton/tests
@@ -24,7 +24,7 @@ library calls. Torch supplies device tensors, memory allocation, and host-side b
 Every model computation runs inside the topic's own `@triton.jit` kernels; no Torch operator
 replaces a kernel's algorithm.
 
-Kernels compute in float64, so their results can be compared with the scalar, NumPy, and PyTorch
+Kernels compute in float64, so their results can be compared with the NumPy and PyTorch
 backends to rounding error rather than to float32 tolerances. Consumer GPUs run float64 at a
 fraction of their float32 rate, which is acceptable for verification but makes these timings
 unrepresentative of production kernels. No speedup is claimed. Kernels avoid atomics where an

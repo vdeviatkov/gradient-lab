@@ -1,6 +1,6 @@
 """The topic 07 network trained by fused float64 Triton kernels on byte-stored MNIST."""
 
-from ml_scratch.pure.backpropagation.model import (
+from ml_scratch.numpy.backpropagation.config import (
     Activation,
     DenseLayer,
     Loss,

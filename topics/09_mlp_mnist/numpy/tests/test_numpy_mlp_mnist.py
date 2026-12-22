@@ -12,11 +12,8 @@ from ml_scratch.numpy.mlp_mnist import (
 )
 from ml_scratch.numpy.mlp_mnist import model as numpy_model
 from ml_scratch.numpy.mlp_mnist.experiment import run_experiment
-from ml_scratch.pure.mlp_mnist import ClassificationNetwork as ScalarNetwork
-from ml_scratch.pure.mlp_mnist.experiment import run_experiment as scalar_experiment
-from ml_scratch.pure.softmax_mnist.experiment import sparse_mnist
 
-from ml_scratch.pure.mnist import FILES, mnist_directory
+from ml_scratch.mnist import FILES, mnist_directory
 
 HAS_MNIST = all((mnist_directory() / name).is_file() for name in FILES)
 ID, S, T, R = Activation.IDENTITY, Activation.SIGMOID, Activation.TANH, Activation.RELU
@@ -41,22 +38,17 @@ def byte_problem(count=150, width=23, classes=4, seed=2):
 
 
 @pytest.mark.parametrize("layers", ARCHITECTURES.values(), ids=ARCHITECTURES.keys())
-def test_training_and_evaluation_match_the_scalar_network(layers):
+def test_training_and_evaluation_on_bytes_and_dense_examples(layers):
     images, labels = byte_problem()
-    data, sparse = byte_images(images, labels, 23), sparse_mnist(images, labels, 23)
-    network, scalar = ClassificationNetwork(layers, SOFTMAX, 6), ScalarNetwork(layers, SOFTMAX, 6)
-    np.testing.assert_array_equal(network.parameters(), scalar.parameters())
-    np.testing.assert_allclose(
-        network.gradient(data), scalar.gradient(sparse), rtol=1e-12, atol=1e-16
-    )
+    data = byte_images(images, labels, 23)
+    dense = list(zip(data.features(), labels, strict=True))
+    model = ClassificationNetwork(layers, SOFTMAX, 6)
     config = NetworkTrainingConfig(learning_rate=0.5, max_epochs=4, batch_size=16, seed=7)
-    result, reference = network.fit(data, config), scalar.fit(sparse, config)
-    np.testing.assert_allclose(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-12)
-    np.testing.assert_allclose(network.parameters(), scalar.parameters(), rtol=1e-11, atol=1e-14)
-    assert network.loss(data) == pytest.approx(scalar.loss(sparse), rel=1e-12)
-    np.testing.assert_array_equal(network.predictions(data), scalar.predictions(sparse))
-    np.testing.assert_array_equal(network.confusion_matrix(data), scalar.confusion_matrix(sparse))
-    assert network.accuracy(data) == scalar.accuracy(sparse)
+    result = model.fit(data, config)
+    assert result.loss_per_epoch[-1] < result.loss_per_epoch[0]
+    np.testing.assert_allclose(model.gradient(data), model.gradient(dense))
+    np.testing.assert_array_equal(model.predictions(data), model.predictions(dense))
+    assert model.confusion_matrix(data).sum() == len(labels)
 
 
 def test_chunked_evaluation_matches_one_pass(monkeypatch):
@@ -88,8 +80,6 @@ def test_plain_examples_checkpoints_and_reproducibility(tmp_path):
     restored = ClassificationNetwork.load(path)
     assert type(restored) is ClassificationNetwork
     np.testing.assert_array_equal(restored.parameters(), network.parameters())
-    # The file format is shared, so the scalar network restores the same function.
-    assert ScalarNetwork.load(path).parameters() == network.parameters().tolist()
 
 
 def test_divergence_and_invalid_input():
@@ -110,28 +100,6 @@ def test_divergence_and_invalid_input():
     ):
         with pytest.raises(ValueError):
             network.loss(dataset)
-
-
-@pytest.mark.skipif(not HAS_MNIST, reason="MNIST is not downloaded; see scripts/download_mnist.sh")
-def test_real_mnist_subset_matches_the_scalar_protocol(tmp_path):
-    options = {
-        "max_samples": 1200,
-        "search_epochs": 1,
-        "final_epochs": 2,
-        "linear_epochs": 2,
-        "validation_size": 300,
-        "check": False,
-    }
-    result = run_experiment(checkpoint=tmp_path / "numpy.checkpoint", **options)
-    reference = scalar_experiment(checkpoint=tmp_path / "scalar.checkpoint", **options)
-    for ours, theirs in zip(result.candidates, reference.candidates, strict=True):
-        assert ours.validation_accuracy == theirs.validation_accuracy
-        assert ours.final_loss == pytest.approx(theirs.final_loss, rel=1e-11)
-    assert result.selected.name == reference.selected.name
-    np.testing.assert_allclose(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-11)
-    assert result.validation_per_epoch == reference.validation_per_epoch
-    assert result.mlp_confusion == reference.mlp_confusion
-    assert result.linear_confusion == reference.linear_confusion
 
 
 @pytest.mark.skipif(not HAS_MNIST, reason="MNIST is not downloaded; see scripts/download_mnist.sh")

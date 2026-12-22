@@ -1,6 +1,6 @@
 import pytest
 
-from ml_scratch.pure.mnist import (
+from ml_scratch.mnist import (
     FILES,
     load_mnist,
     load_mnist_directory,

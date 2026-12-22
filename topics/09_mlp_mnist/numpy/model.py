@@ -3,9 +3,13 @@
 import math
 import random
 
+from ml_scratch.numpy.backpropagation.config import (
+    Loss,
+    NetworkTrainingConfig,
+    NetworkTrainingResult,
+)
 from ml_scratch.numpy.backpropagation.model import FeedForwardNetwork
 from ml_scratch.numpy.softmax_mnist.model import ByteImageDataset, DenseDataset
-from ml_scratch.pure.backpropagation.model import Loss, NetworkTrainingConfig, NetworkTrainingResult
 
 import numpy as np
 
@@ -100,7 +104,7 @@ class ClassificationNetwork(FeedForwardNetwork):
         return flat / len(data)
 
     def fit(self, dataset, config=None):
-        """Mini-batch gradient descent with the scalar model's local random.Random shuffle."""
+        """Mini-batch gradient descent with a local seeded shuffle."""
         config = config or NetworkTrainingConfig()
         data = self._prepare(dataset)
         n = len(data)

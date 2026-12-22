@@ -2,14 +2,14 @@
 
 import random
 
-from ml_scratch.pure.linear_regression.model import (
+import numpy as np
+from ml_scratch.numpy.validation import dataset, matrix, positive, positive_integer, vector
+
+from .config import (
     Optimizer,
     TrainingConfig,
     TrainingResult,
 )
-
-import numpy as np
-from ml_scratch.numpy.validation import dataset, matrix, positive, positive_integer, vector
 
 
 def solve_linear_system(matrix_values, vector_values):

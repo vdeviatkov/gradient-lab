@@ -1,6 +1,7 @@
 """Guard the topic-first ownership contract, not the contents of individual algorithms."""
 
 import hashlib
+import importlib
 import re
 import tomllib
 from pathlib import Path
@@ -35,7 +36,6 @@ def test_python_package_map_installs_topic_sources_without_a_mirror_tree():
         assert (directory / "__init__.py").is_file()
         if name in {
             "ml_scratch",
-            "ml_scratch.pure",
             "ml_scratch.numpy",
             "ml_scratch.pytorch",
             "ml_scratch.triton",
@@ -44,14 +44,14 @@ def test_python_package_map_installs_topic_sources_without_a_mirror_tree():
         else:
             assert location.startswith("topics/")
             backend = name.split(".")[1]
-            assert location.endswith("/python" if backend == "pure" else f"/{backend}")
+            assert location.endswith(f"/{backend}")
             for file in ["model.py", "experiment.py", "README.md"]:
                 assert (directory / file).is_file()
             assert list((directory / "tests").glob("test_*.py"))
             declared_topics.add(directory.resolve())
     assert declared_topics == {
         path.resolve()
-        for backend in ("python", "numpy", "pytorch", "triton")
+        for backend in ("numpy", "pytorch", "triton")
         for path in (ROOT / "topics").glob(f"*/{backend}")
     }
     for entrypoint in config["project"]["scripts"].values():
@@ -60,10 +60,25 @@ def test_python_package_map_installs_topic_sources_without_a_mirror_tree():
         assert package in mapping and leaf == "experiment" and function == "main"
 
 
+def test_numpy_is_a_base_dependency_and_each_model_has_a_working_cli():
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    project = config["project"]
+    assert any(re.match(r"^numpy\b", requirement) for requirement in project["dependencies"])
+    packages = config["tool"]["setuptools"]["packages"]
+    experiments = {
+        f"{name}.experiment:main" for name in packages if name.startswith("ml_scratch.numpy.")
+    }
+    commands = {entry for name, entry in project["scripts"].items() if name.startswith("ml-numpy-")}
+    assert commands == experiments
+    for entry in commands:
+        module, function = entry.split(":")
+        assert callable(getattr(importlib.import_module(module), function))
+
+
 def test_topic_algorithms_have_one_canonical_source_copy():
     owners = {}
     files = list((ROOT / "topics").glob("*/cpp/*.cpp"))
-    files += list((ROOT / "topics").glob("*/python/model.py"))
+    assert not list((ROOT / "topics").glob("*/python/model.py"))
     files += list((ROOT / "topics").glob("*/numpy/model.py"))
     files += list((ROOT / "topics").glob("*/pytorch/model.py"))
     files += list((ROOT / "topics").glob("*/triton/model.py"))

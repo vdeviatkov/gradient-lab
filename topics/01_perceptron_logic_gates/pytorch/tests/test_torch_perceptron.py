@@ -2,18 +2,18 @@ import random
 
 import pytest
 import torch
-from ml_scratch.pure.perceptron import Perceptron as ScalarPerceptron
+from ml_scratch.numpy.perceptron import Perceptron as NumpyPerceptron
 from ml_scratch.pytorch.perceptron import Perceptron
 from ml_scratch.pytorch.perceptron.experiment import run_experiment
 
-from ml_scratch.pure.datasets import logic_gate_dataset
+from ml_scratch.datasets import logic_gate_dataset
 
 
 @pytest.mark.parametrize("gate", ["and", "or", "xor"])
 @pytest.mark.parametrize("shuffle", [False, True])
-def test_matches_scalar_online_training(gate, shuffle):
+def test_matches_numpy_online_training(gate, shuffle):
     data = logic_gate_dataset(gate)
-    model, reference = Perceptron(2, seed=7), ScalarPerceptron(2, seed=7)
+    model, reference = Perceptron(2, seed=7), NumpyPerceptron(2, seed=7)
     assert model.fit(data, shuffle=shuffle) == reference.fit(data, shuffle=shuffle)
     torch.testing.assert_close(model.weights, torch.tensor(reference.weights, dtype=torch.float64))
     assert model.bias == pytest.approx(reference.bias)

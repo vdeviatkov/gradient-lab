@@ -8,7 +8,7 @@
 
 ```bash
 # Linux with a CUDA GPU (Triton ships Linux wheels only)
-python -m pip install -e ".[dev,numpy,triton]"
+python -m pip install -e ".[dev,triton]"
 python -m ml_scratch.triton.mlp_mnist.experiment
 # Equivalent installed command: ml-triton-mlp-mnist
 python -m pytest topics/09_mlp_mnist/triton/tests
@@ -48,18 +48,18 @@ the rounding error back out. Measured against NumPy over 200,000 points from 1e-
 largest error was 2.3 ulps, on both the GPU and the interpreter. Activations are compile-time
 codes in the C++ enum order, and they must be `tl.constexpr` globals for a kernel to read them.
 
-On an RTX 5080, the [experiment](experiment.py) printed the scalar output exactly, apart from
+On an RTX 5080, the [experiment](experiment.py) printed the NumPy output exactly, apart from
 wall-clock time. The model is float64 and launches five small kernels per 64-image batch,
 so its timing says nothing about a float32 production kernel. No speedup is claimed.
 
 [Tests](tests/test_triton_mlp_mnist.py) skip unless Triton is installed and either a CUDA device
 or `TRITON_INTERPRET=1` is present. They cover:
-- trajectories, gradients, predictions, and confusion matrices against the scalar network, for
+- trajectories, gradients, predictions, and confusion matrices against the NumPy network, for
   zero, one, and two hidden layers. These include 40 hidden units over three tiles, 17 classes
   padded to a 32-wide tile, sigmoid and tanh, and a partial final batch.
 - byte and float inputs, bit-reproducibility, chunked evaluation, shared checkpoints, divergence,
   and invalid input;
-- with MNIST, a subset protocol against the scalar experiment. On a GPU only, the full
+- with MNIST, a subset protocol against the NumPy experiment. On a GPU only, the full
   experiment's recorded results.
 
 All tests pass on the GPU. Under the interpreter, every test passes except the full experiment,

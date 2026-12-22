@@ -1,9 +1,9 @@
 import pytest
 import torch
-from ml_scratch.pure.pca_kmeans import KMeans as ScalarKMeans
-from ml_scratch.pure.pca_kmeans import PrincipalComponentAnalysis as ScalarPCA
-from ml_scratch.pure.pca_kmeans.experiment import build_dataset
-from ml_scratch.pure.pca_kmeans.experiment import run_experiment as scalar_experiment
+from ml_scratch.numpy.pca_kmeans import KMeans as NumpyKMeans
+from ml_scratch.numpy.pca_kmeans import PrincipalComponentAnalysis as NumpyPCA
+from ml_scratch.numpy.pca_kmeans.experiment import run_experiment as numpy_experiment
+from ml_scratch.numpy.pca_kmeans.protocol import build_dataset
 from ml_scratch.pytorch.pca_kmeans import (
     KMeans,
     KMeansConfig,
@@ -11,43 +11,42 @@ from ml_scratch.pytorch.pca_kmeans import (
     PrincipalComponentAnalysis,
     cluster_purity,
     covariance_matrix,
-    jacobi_eigen_decomposition,
+    symmetric_eigen_decomposition,
 )
 from ml_scratch.pytorch.pca_kmeans.experiment import run_experiment
 
 
-def test_jacobi_eigen_residual_orthogonality_and_independent_oracle():
+def test_eigenpairs_residual_orthogonality_order_and_signs():
     generator = torch.Generator().manual_seed(41)
     values = torch.randn((5, 5), generator=generator, dtype=torch.float64)
     a = values.T @ values
-    decomposition = jacobi_eigen_decomposition(a)
+    decomposition = symmetric_eigen_decomposition(a)
     w, v = decomposition.eigenvalues, decomposition.eigenvectors
     torch.testing.assert_close(a @ v.T, v.T * w, atol=1e-10, rtol=1e-10)
     torch.testing.assert_close(v @ v.T, torch.eye(5, dtype=torch.float64), atol=1e-12, rtol=1e-12)
-    torch.testing.assert_close(w, torch.linalg.eigvalsh(a).flip(0), atol=1e-10, rtol=1e-10)
+    torch.testing.assert_close(w.sum(), torch.trace(a), atol=0, rtol=1e-12)
+    assert (torch.diff(w) <= 0).all()
     for row in v:
         assert row[torch.argmax(abs(row))] >= 0
-    with pytest.raises(RuntimeError):
-        jacobi_eigen_decomposition(a, max_sweeps=1, tolerance=1e-15)
 
 
-def test_pca_covariance_scalar_and_reconstruction():
+def test_pca_covariance_numpy_and_reconstruction():
     data = build_dataset().train.features
     x = torch.tensor(data, dtype=torch.float64)
     torch.testing.assert_close(covariance_matrix(x), torch.cov(x.T))
-    model, scalar = PrincipalComponentAnalysis(2), ScalarPCA(2)
+    model, numpy = PrincipalComponentAnalysis(2), NumpyPCA(2)
     model.fit(x)
-    scalar.fit(data)
+    numpy.fit(data)
     torch.testing.assert_close(
-        model.explained_variance, torch.tensor(scalar.explained_variance, dtype=torch.float64)
+        model.explained_variance, torch.tensor(numpy.explained_variance, dtype=torch.float64)
     )
     torch.testing.assert_close(
-        model.components, torch.tensor(scalar.components, dtype=torch.float64)
+        model.components, torch.tensor(numpy.components, dtype=torch.float64)
     )
     torch.testing.assert_close(
-        model.transform_many(x), torch.tensor(scalar.transform_many(data), dtype=torch.float64)
+        model.transform_many(x), torch.tensor(numpy.transform_many(data), dtype=torch.float64)
     )
-    assert model.reconstruction_error(x) == pytest.approx(scalar.reconstruction_error(data))
+    assert model.reconstruction_error(x) == pytest.approx(numpy.reconstruction_error(data))
     full = PrincipalComponentAnalysis(4)
     full.fit(x)
     torch.testing.assert_close(full.inverse_transform(full.transform(x[0])), x[0])
@@ -57,13 +56,13 @@ def test_pca_covariance_scalar_and_reconstruction():
 
 
 @pytest.mark.parametrize("initialization", list(KMeansInitialization))
-def test_lloyd_scalar_history_restarts_and_repeatability(initialization):
+def test_lloyd_numpy_history_restarts_and_repeatability(initialization):
     data = build_dataset().train.features
     config = KMeansConfig(initialization=initialization, seed=17, restarts=4)
-    model, scalar = KMeans(3), ScalarKMeans(3)
-    result, reference = model.fit(data, config), scalar.fit(data, config)
-    torch.testing.assert_close(model.centroids, torch.tensor(scalar.centroids, dtype=torch.float64))
-    assert model.labels.tolist() == list(scalar.labels)
+    model, numpy = KMeans(3), NumpyKMeans(3)
+    result, reference = model.fit(data, config), numpy.fit(data, config)
+    torch.testing.assert_close(model.centroids, torch.tensor(numpy.centroids, dtype=torch.float64))
+    assert model.labels.tolist() == list(numpy.labels)
     assert result.inertia == pytest.approx(reference.inertia)
     assert result.converged
     for restart in result.restarts:
@@ -108,7 +107,7 @@ def test_invalid_controls_unfitted_and_overflow():
         PrincipalComponentAnalysis(1).transform([0])
     for values in ([[1, 2]], [[1, 2], [0, 1]]):
         with pytest.raises(ValueError):
-            jacobi_eigen_decomposition(values)
+            symmetric_eigen_decomposition(values)
     for config in (
         KMeansConfig(restarts=0),
         KMeansConfig(tolerance=-1),
@@ -127,16 +126,19 @@ def test_invalid_controls_unfitted_and_overflow():
         KMeans(1).fit([[1e308], [-1e308]])
 
 
-def test_experiment_matches_scalar():
-    result, reference = run_experiment(), scalar_experiment()
+def test_experiment_matches_numpy():
+    result, reference = run_experiment(), numpy_experiment()
     assert result.selected_clusters == reference.selected_clusters == 3
     torch.testing.assert_close(
-        torch.tensor(result.variance_ratio), torch.tensor(reference.variance_ratio)
+        torch.tensor(result.variance_ratio, dtype=torch.float64),
+        torch.tensor(reference.variance_ratio, dtype=torch.float64),
     )
     torch.testing.assert_close(
-        torch.tensor(result.reconstruction_errors), torch.tensor(reference.reconstruction_errors)
+        torch.tensor(result.reconstruction_errors, dtype=torch.float64),
+        torch.tensor(reference.reconstruction_errors, dtype=torch.float64),
     )
     torch.testing.assert_close(
-        torch.tensor(result.validation_inertia), torch.tensor(reference.validation_inertia)
+        torch.tensor(result.validation_inertia, dtype=torch.float64),
+        torch.tensor(reference.validation_inertia, dtype=torch.float64),
     )
     assert result.raw.test_purity == result.projected.test_purity == 1

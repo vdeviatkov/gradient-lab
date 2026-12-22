@@ -3,8 +3,6 @@
 import math
 import random
 
-from ml_scratch.pure.mlp.model import MlpParameters, MlpTrainingResult
-
 import numpy as np
 from ml_scratch.numpy.validation import (
     binary_loss,
@@ -15,6 +13,8 @@ from ml_scratch.numpy.validation import (
     sigmoid,
     vector,
 )
+
+from .config import MlpParameters, MlpTrainingResult
 
 
 class XorMlp:
@@ -121,7 +121,7 @@ class XorMlp:
 
     @property
     def parameters(self):
-        # Immutable snapshots use the same public value type as the scalar reference.
+        # Copy into immutable tuples so later updates cannot change this snapshot.
         return MlpParameters(
             tuple(map(tuple, self.input_weights)),
             tuple(self.hidden_biases),

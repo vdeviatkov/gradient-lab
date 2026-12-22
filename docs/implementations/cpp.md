@@ -2,7 +2,9 @@
 
 [Implementation guides](README.md) · [Topics](../../README.md#topics)
 
-Requires CMake 3.20+ and a C++20 compiler; the implementations use only the standard library.
+Requires CMake 3.20+ and a C++20 compiler. The implementations use only the standard library,
+except that topic 05's PCA calls LAPACK's `dsyevd` for its eigendecomposition: CMake finds it with
+`find_package(LAPACK)` (Accelerate on macOS, `liblapack-dev` on Debian and Ubuntu).
 Build and run from the repository root:
 
 ```bash

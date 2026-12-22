@@ -3,8 +3,11 @@
 import math
 import random
 
-from ml_scratch.pure.backpropagation.checkpoint import load_checkpoint, save_checkpoint
-from ml_scratch.pure.backpropagation.model import (
+import numpy as np
+from ml_scratch.numpy.validation import matrix, sigmoid, vector
+
+from .checkpoint import load_checkpoint, save_checkpoint
+from .config import (
     Activation,
     Loss,
     NetworkTrainingConfig,
@@ -12,9 +15,6 @@ from ml_scratch.pure.backpropagation.model import (
     initial_parameters,
     validate_architecture,
 )
-
-import numpy as np
-from ml_scratch.numpy.validation import matrix, sigmoid, vector
 
 
 def activate(z, activation):
@@ -47,7 +47,7 @@ def softmax(logits):
 class FeedForwardNetwork:
     """Dense layers Z = A W^T + b over a batch of rows, with hand-derived batched gradients.
 
-    All parameters live in one flat float64 vector, in the same layout as the scalar model. Each
+    All parameters live in one flat float64 vector, in C++ checkpoint order. Each
     layer's weight matrix (out, in) and bias vector are reshaped views into it, so the flat vector
     the gradient check perturbs is the storage the forward pass reads, not a copy of it.
     """
@@ -102,7 +102,7 @@ class FeedForwardNetwork:
         self._flat[:] = values  # In place, so the layer views stay attached.
 
     def save(self, path):
-        """Write a text checkpoint in the C++ format, shared with the scalar model."""
+        """Write a text checkpoint in the C++ format."""
         save_checkpoint(path, self.layers, self.loss_function, self._flat.tolist())
 
     @classmethod
@@ -204,7 +204,7 @@ class FeedForwardNetwork:
         return self._gradient(*self._validate(dataset))
 
     def fit(self, dataset, config=None):
-        """Mini-batch gradient descent with the scalar model's local random.Random shuffle."""
+        """Mini-batch gradient descent with a local seeded shuffle."""
         config = config or NetworkTrainingConfig()
         x, y = self._validate(dataset)
         n = len(x)

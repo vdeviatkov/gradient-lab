@@ -17,7 +17,7 @@ external tensors are detached and normalized at the boundary. See the shared con
 return types, configuration reuse, and numerical-comparison limits.
 
 The loss is full MSE, with manual derivatives `2 * X.T @ residual / n` and
-`2 * mean(residual)`. Batch, SGD, and mini-batch updates use the scalar reference's configuration,
+`2 * mean(residual)`. Batch, SGD, and mini-batch updates use the NumPy reference's configuration,
 shuffle stream, and stopping rules; fitting continues from current weights. The C++ half-MSE
 convention requires half its nominal learning rate for equivalent updates here.
 
@@ -38,6 +38,6 @@ reference, including the limitation that an all-ones start can miss an orthogona
 R² refuses constant targets. Non-finite training MSE is reported as divergence.
 
 `autograd_gradient` builds a fresh MSE graph on cloned parameters, without changing weights or
-accumulating `.grad` fields. Tests compare it with manual gradients, scalar Python, and central
+accumulating `.grad` fields. Tests compare it with manual gradients, NumPy, and central
 differences. They also check pivoting, singularity, all optimizers, Hessian estimates, scaling,
 and the experiment's stability and convergence criteria.

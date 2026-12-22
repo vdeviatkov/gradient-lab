@@ -17,11 +17,9 @@ external tensors are detached and normalized at the boundary. See the shared con
 return types, configuration reuse, and numerical-comparison limits.
 
 PCA centers training data and explicitly forms sample covariance with denominator `n - 1`.
-Cyclic Jacobi rotations use cloned tensor columns and rows to avoid aliasing during in-place
-updates. They return eigenvectors as rows in descending eigenvalue order, with each largest
-coordinate nonnegative. Repeated eigenvalues define a subspace rather than a unique basis.
-The implementation uses no eigensolver or SVD; test-only `torch.linalg` calls provide independent
-oracles. Zero total variance produces zero variance ratios. Reconstruction MSE is per feature.
+LAPACK's symmetric eigensolver, through `torch.linalg.eigh`, diagonalizes it, as in every backend.
+Eigenvectors are returned as rows in descending eigenvalue order, with each largest coordinate
+nonnegative. Repeated eigenvalues define a subspace rather than a unique basis. Zero total variance produces zero variance ratios. Reconstruction MSE is per feature.
 
 ```python
 from ml_scratch.pytorch.pca_kmeans import PrincipalComponentAnalysis, KMeans, KMeansConfig
@@ -41,10 +39,10 @@ Ties choose the lowest centroid index; an empty cluster takes the farthest eligi
 Duplicate data may produce duplicate centroids and unused prediction labels. Final labels always
 refer to nearest final centroids, including after an exhausted budget. Convergence checks the sum
 of squared centroid movements, and the first strictly best restart wins. Restart seeds increment
-modulo 2**32, matching scalar Python.
+modulo 2**32, matching NumPy.
 
 These discrete algorithms do not expose autograd gradients. Tests verify eigen residuals,
-orthogonality, covariance, reconstruction, scalar agreement, empty clusters, deterministic
+orthogonality, covariance, reconstruction, NumPy agreement, empty clusters, deterministic
 restarts, monotone inertia, overflow, invalid data, and explicit non-convergence. The experiment
 fits preprocessing on training data, chooses k from the validation elbow without labels, and uses
 test purity only for reporting at that fixed k.

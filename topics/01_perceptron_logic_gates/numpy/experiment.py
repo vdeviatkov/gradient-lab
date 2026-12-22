@@ -2,7 +2,7 @@
 
 import argparse
 
-from ml_scratch.pure.datasets import logic_gate_dataset
+from ml_scratch.datasets import logic_gate_dataset
 
 from .model import Perceptron
 

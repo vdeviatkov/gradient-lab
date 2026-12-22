@@ -2,10 +2,10 @@
 
 import random
 
-from ml_scratch.pure.perceptron.model import TrainingResult
-
 import numpy as np
 from ml_scratch.numpy.validation import dataset, matrix, positive, positive_integer, vector
+
+from .config import TrainingResult
 
 
 class Perceptron:

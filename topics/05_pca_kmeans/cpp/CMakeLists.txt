@@ -4,6 +4,9 @@ target_sources(ml_scratch_cpp PRIVATE
     pca.cpp
 )
 target_include_directories(ml_scratch_cpp PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# PCA's eigendecomposition calls LAPACK: Accelerate on macOS, liblapack (or OpenBLAS) on Linux.
+find_package(LAPACK REQUIRED)
+target_link_libraries(ml_scratch_cpp PUBLIC LAPACK::LAPACK)
 target_sources(ml_scratch_utils PRIVATE
     utils/evaluation.cpp
 )

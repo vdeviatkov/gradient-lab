@@ -19,14 +19,13 @@ python -m pytest topics/*/pytorch/tests
 
 Topics 01–09 own implementations under `pytorch/`, installed as `ml_scratch.pytorch.<model>`
 through the explicit [package map](../../pyproject.toml). Their `ml-pytorch-*` entry points invoke
-the same experiments. Pure-Python and NumPy imports do not require Torch. The existing `pytorch`
+the same experiments. NumPy imports do not require Torch. The existing `pytorch`
 extra also installs torchvision for later image topics; these nine implementations use Torch alone.
 
 These are CPU float64 educational models. Inputs are converted to CPU float64 and detached at
 the boundary; externally supplied autograd graphs do not flow through the public data API. Model
-calculations use Torch tensors throughout, without converting computation to NumPy or delegating
-to a scalar model. Seeds and scalar configuration/result value types are shared with Python;
-reusing fixtures and report records does not reuse the learning algorithm.
+calculations use Torch tensors throughout. The NumPy and Torch implementations share
+configuration types, fixtures, and report records.
 
 Supervised models accept `(features, target)` pair datasets. PCA and k-means accept rectangular
 matrices. Single-sample prediction methods return Python numbers; batch predictions, projections,
@@ -38,18 +37,18 @@ Manual gradients train the MLP, linear regression, logistic regression, the gene
 network, and softmax regression under `torch.no_grad()`. Their `autograd_gradient` methods
 independently build differentiable forward objectives on cloned parameters using
 `torch.enable_grad()` and `torch.autograd.grad`. They do not call manual gradient code, mutate model
-parameters, or accumulate `.grad` fields. Tests also use central differences and scalar derivatives.
+parameters, or accumulate `.grad` fields. Tests also use central differences and NumPy gradients.
 Perceptron updates, PCA, k-means, and decision trees remain explicit discrete algorithms. No
-`nn.Linear`, optimizer, linear-system solver, eigensolver, clustering or tree estimator replaces an
-algorithm being taught; library solvers are only test oracles.
+`nn.Linear`, optimizer, linear-system solver, clustering or tree estimator replaces an
+algorithm being taught. PCA uses `torch.linalg.eigh` for the symmetric eigendecomposition.
 
-Local `random.Random` streams preserve initialization and shuffling across Python, NumPy, and
+Local `random.Random` streams preserve initialization and shuffling across NumPy and
 Torch. No global seed, default dtype, or thread setting is modified. Floating-point reduction
 order can change low bits, ties, or stopping decisions; compare aligned parameters with tolerances,
 not universal bitwise identities. Only CPU behavior is tested; no GPU, MPS, or speedup claim is made.
-The MLP width sweep defaults to ten seeds; use `--seeds 50` for the scalar experiment's budget.
+The MLP width sweep defaults to ten seeds; use `--seeds 50` for a larger sample.
 
-Run the whole repository's Python suite after installing `.[dev,numpy,pytorch]`. CI does the same.
+Run the whole repository's Python suite after installing `.[dev,pytorch]`. CI does the same.
 Topic reports record commands, seeds, environment, and actual measurements separately from runtime
 benchmarks. See the [shared tensor primitives](../../shared/python/ml_scratch/pytorch/validation.py)
 for input validation and stable sigmoid/BCE calculations.

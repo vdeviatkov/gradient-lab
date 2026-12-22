@@ -11,11 +11,9 @@ torch = pytest.importorskip("torch")
 if not torch.cuda.is_available() and os.environ.get("TRITON_INTERPRET") != "1":
     pytest.skip("needs a CUDA device or TRITON_INTERPRET=1", allow_module_level=True)
 
-from ml_scratch.pure.softmax_mnist import SoftmaxRegression as ScalarModel
-from ml_scratch.pure.softmax_mnist.experiment import (
-    run_experiment as scalar_experiment,
-)
-from ml_scratch.pure.softmax_mnist.experiment import sparse_mnist
+from ml_scratch.numpy.softmax_mnist import SoftmaxRegression as NumpyModel
+from ml_scratch.numpy.softmax_mnist.experiment import run_experiment as numpy_experiment
+from ml_scratch.numpy.softmax_mnist.model import byte_images as numpy_images
 from ml_scratch.triton.softmax_mnist import (
     SoftmaxRegression,
     SoftmaxTrainingConfig,
@@ -24,7 +22,7 @@ from ml_scratch.triton.softmax_mnist import (
 from ml_scratch.triton.softmax_mnist import model as triton_model
 from ml_scratch.triton.softmax_mnist.experiment import run_experiment
 
-from ml_scratch.pure.mnist import FILES, mnist_directory
+from ml_scratch.mnist import FILES, mnist_directory
 
 HAS_MNIST = all((mnist_directory() / name).is_file() for name in FILES)
 
@@ -52,23 +50,23 @@ def byte_problem(count=150, width=23, classes=4, seed=2):
 
 @pytest.mark.parametrize("classes,width", [(4, 23), (10, 70), (17, 33)])
 @pytest.mark.parametrize("l2", [0.0, 1e-3])
-def test_kernels_follow_the_scalar_trajectory(classes, width, l2):
+def test_kernels_follow_the_numpy_trajectory(classes, width, l2):
     # 17 classes pad to a 32-wide class tile; 10 and 4 pad to 16.
     images, labels = byte_problem(width=width, classes=classes)
     config = SoftmaxTrainingConfig(
         learning_rate=0.5, max_epochs=3, batch_size=13, seed=7, l2_regularization=l2
     )
-    model, scalar = SoftmaxRegression(width, classes), ScalarModel(width, classes)
-    data, sparse = byte_images(images, labels, width), sparse_mnist(images, labels, width)
-    result, reference = model.fit(data, config), scalar.fit(sparse, config)
+    model, numpy = SoftmaxRegression(width, classes), NumpyModel(width, classes)
+    data, numpy_data = byte_images(images, labels, width), numpy_images(images, labels, width)
+    result, reference = model.fit(data, config), numpy.fit(numpy_data, config)
     close(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-13)
-    close(model.parameters(), scalar.parameters(), rtol=1e-12, atol=1e-15)
-    close(model.gradient(data, l2), scalar.gradient(sparse, l2), atol=1e-15)
-    close(model.predictions(data), scalar.predictions(sparse))
-    close(model.confusion_matrix(data), scalar.confusion_matrix(sparse))
+    close(model.parameters(), numpy.parameters(), rtol=1e-12, atol=1e-15)
+    close(model.gradient(data, l2), numpy.gradient(numpy_data, l2), atol=1e-15)
+    close(model.predictions(data), numpy.predictions(numpy_data))
+    close(model.confusion_matrix(data), numpy.confusion_matrix(numpy_data))
     row = [byte / 255.0 for byte in images[0]]
-    close(model.predict_probabilities(row), scalar.predict_probabilities(row), rtol=1e-13)
-    assert model.predict(row) == scalar.predict(row)
+    close(model.predict_probabilities(row), numpy.predict_probabilities(row), rtol=1e-13)
+    assert model.predict(row) == numpy.predict(row)
 
 
 def test_byte_and_float_paths_agree_and_runs_are_bit_reproducible():
@@ -130,11 +128,11 @@ def test_saturation_divergence_and_invalid_inputs():
 
 
 @pytest.mark.skipif(not HAS_MNIST, reason="MNIST is not downloaded; see scripts/download_mnist.sh")
-def test_protocol_on_an_mnist_subset_matches_scalar():
+def test_protocol_on_an_mnist_subset_matches_numpy():
     options = dict(
         max_samples=2000, sweep_epochs=1, final_epochs=2, validation_size=400, check=False
     )
-    result, reference = run_experiment(**options), scalar_experiment(**options)
+    result, reference = run_experiment(**options), numpy_experiment(**options)
     close(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-12)
     assert result.confusion == reference.confusion and result.test == reference.test
 

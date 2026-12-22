@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
 
 This experiment puts one hidden layer in front of the softmax classifier of
 [experiment 08](../08_softmax_mnist/README.md) and measures what that buys, under identical
@@ -44,8 +44,7 @@ cmake --build build
 ./build/cpp_mlp_mnist
 
 # Python backends (after installing the checkout)
-python -m ml_scratch.pure.mlp_mnist.experiment      # about 45 minutes
-python -m ml_scratch.numpy.mlp_mnist.experiment     # needs .[numpy]
+python -m ml_scratch.numpy.mlp_mnist.experiment
 python -m ml_scratch.pytorch.mlp_mnist.experiment   # needs .[pytorch]
 python -m ml_scratch.triton.mlp_mnist.experiment    # Linux + CUDA, needs .[triton]
 ```
@@ -136,16 +135,16 @@ digits and spread thinly across many pairs, which is the residual a fully connec
 carries because it has no built-in notion of locality or translation. That is the argument for the
 convolutional milestone.
 
-## Python, NumPy, PyTorch, and Triton reproduction
+## NumPy, PyTorch, and Triton reproduction
 
 Measured on 2026-10-29, seed `20260911`, with the experiment commands listed under
 [Running it](#running-it):
-- **Pure Python, NumPy, and PyTorch:** CPython 3.14.7, NumPy 2.5.4, and PyTorch 2.14.1 (CPU
+- **NumPy and PyTorch:** CPython 3.14.7, NumPy 2.5.4, and PyTorch 2.14.1 (CPU
   float64) on macOS 26.3.1 (arm64).
 - **Triton:** an NVIDIA GeForce RTX 5080 (driver 615.71.09) under Ubuntu 24.04 with CPython
   3.12.3, PyTorch 2.11.0+cu128, and Triton 3.6.0, in float64.
 
-All four runs met every criterion listed above. They printed **identical output** apart from
+All three runs met every criterion listed above. They printed **identical output** apart from
 wall-clock time, through 25 epochs of non-convex training: the same search table, every
 per-epoch loss and validation accuracy, the same checkpointed epoch, and the same confusion
 matrices. Each backend reuses its topic 07 network and topic 08 softmax model. They share the
@@ -211,9 +210,8 @@ match. It scored 0.9191 here, against 0.9231 for the 0.10 the Python experiment 
 against the best linear model.
 
 Wall-clock time for the 25-epoch loop, including each epoch's validation pass and checkpoint
-writes, was 2354.26 s for pure Python, 6.26 s for NumPy, 14.17 s for PyTorch on the CPU, and
+writes, was 6.26 s for NumPy, 14.17 s for PyTorch on the CPU, and
 12.70 s for Triton on the GPU. These are recorded as measured, not as a benchmark; see topic 08
 for why these backends are not comparable on speed. The checkpoint the C++ run left in `data/`
 also loads into the Python networks. Restored in NumPy, it reproduced the recorded C++ test
-accuracy of 0.9814. Re-saved from pure Python, all 101770 values were byte-identical to the C++
-file.
+accuracy of 0.9814.

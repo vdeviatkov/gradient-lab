@@ -3,9 +3,9 @@
 import copy
 import math
 
-from ml_scratch.pure.backpropagation.gradient_check import GradientCheckResult
-
 import numpy as np
+
+from .config import GradientCheckResult
 
 
 def _positive(value, name):
@@ -54,7 +54,7 @@ def check_gradient(analytic, numerical, tolerance=1e-7):
         raise ValueError("gradients must have equal sizes")
     _positive(tolerance, "tolerance")
     difference = np.abs(a - n)
-    # argmax keeps the first maximum, matching the scalar strict-improvement scan.
+    # argmax keeps the first maximum.
     worst = int(np.argmax(difference))
     # The floor keeps two essentially-zero entries from producing a meaningless large ratio.
     elementwise = difference / np.maximum(np.abs(a) + np.abs(n), 1e-8)

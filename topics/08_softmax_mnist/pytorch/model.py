@@ -5,7 +5,11 @@ import random
 from dataclasses import dataclass
 
 import torch
-from ml_scratch.pure.softmax_mnist.model import SoftmaxTrainingConfig, SoftmaxTrainingResult
+from ml_scratch.numpy.softmax_mnist.config import (
+    SoftmaxTrainingConfig,
+    SoftmaxTrainingResult,
+    validate_non_negative,
+)
 
 from ml_scratch.pytorch.validation import tensor, vector
 
@@ -64,11 +68,6 @@ class DenseDataset:
         return self.x[rows]
 
 
-def _non_negative(value, name):
-    if not math.isfinite(value) or value < 0:
-        raise ValueError(f"{name} must be finite and non-negative")
-
-
 def softmax(logits):
     shifted = torch.exp(logits - logits.max(dim=-1, keepdim=True).values)
     return shifted / shifted.sum(dim=-1, keepdim=True)
@@ -84,7 +83,7 @@ def _cross_entropy_sum(logits, labels):
 class SoftmaxRegression:
     """Z = X W^T + b for a batch of rows X, p = softmax(Z), fitted by mean cross-entropy.
 
-    One flat float64 tensor holds the parameters in the scalar layout; `weights` (classes,
+    One flat float64 tensor holds the parameters in the shared layout; `weights` (classes,
     features) and `biases` are views into it.
     """
 
@@ -147,7 +146,7 @@ class SoftmaxRegression:
         return softmax(self.scores(features))
 
     def predict(self, features):
-        # Ties resolve to the lowest class index, matching the scalar model.
+        # Ties resolve to the lowest class index.
         return int(torch.argmax(self.scores(features)))
 
     def _chunks(self, data):
@@ -158,7 +157,7 @@ class SoftmaxRegression:
     @torch.no_grad()
     def cross_entropy(self, dataset, l2_regularization=0.0):
         """Mean of log-sum-exp(z) - z_y, plus (l2 / 2) ||W||^2."""
-        _non_negative(l2_regularization, "l2_regularization")
+        validate_non_negative(l2_regularization, "l2_regularization")
         data = self._prepare(dataset)
         total = sum(
             float(_cross_entropy_sum(logits, labels)) for logits, labels in self._chunks(data)
@@ -192,7 +191,7 @@ class SoftmaxRegression:
     @torch.no_grad()
     def gradient(self, dataset, l2_regularization=0.0):
         """Gradient of the mean objective, in the flat parameter layout."""
-        _non_negative(l2_regularization, "l2_regularization")
+        validate_non_negative(l2_regularization, "l2_regularization")
         data = self._prepare(dataset)
         weights = torch.zeros_like(self.weights)
         biases = torch.zeros_like(self.biases)
@@ -209,7 +208,7 @@ class SoftmaxRegression:
 
         It never calls the hand-derived gradient and leaves the parameters and .grad untouched.
         """
-        _non_negative(l2_regularization, "l2_regularization")
+        validate_non_negative(l2_regularization, "l2_regularization")
         data = self._prepare(dataset)
         with torch.enable_grad():
             flat = self._flat.clone().requires_grad_(True)
@@ -224,7 +223,7 @@ class SoftmaxRegression:
 
     @torch.no_grad()
     def fit(self, dataset, config=None):
-        """Mini-batch SGD with the scalar model's local random.Random shuffle stream."""
+        """Mini-batch SGD with a local seeded shuffle stream."""
         config = config or SoftmaxTrainingConfig()
         data = self._prepare(dataset)
         n = len(data)

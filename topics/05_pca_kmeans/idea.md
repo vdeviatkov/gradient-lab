@@ -1,6 +1,6 @@
 # PCA and k-means mathematics
 
-[Topic and experiment](README.md) · [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
 
 Both algorithms in this milestone are unsupervised: they see only the feature matrix
 $X \in \mathbb{R}^{n \times d}$ and never the labels used later for evaluation.
@@ -41,28 +41,25 @@ change of basis, so its reconstruction error is zero up to rounding. The impleme
 reconstruction error as a mean squared error per feature, measured on data the model was not fitted
 on.
 
-### Eigen-decomposition by Jacobi rotations
+### Eigen-decomposition with LAPACK
 
-Rather than calling a linear-algebra library, the implementation diagonalizes $C$ with the cyclic
-Jacobi method. Each step picks an off-diagonal entry $C_{pq}$ and applies an orthogonal rotation
-$J$ in the $(p,q)$ plane chosen so that $(J^T C J)_{pq} = 0$. With
+What this topic teaches is the statistics: centering, the covariance matrix, why its eigenvectors
+are the directions of maximal variance, projection, and reconstruction. Every implementation
+computes those explicitly. The eigendecomposition itself is a standard numerical kernel, so it
+comes from LAPACK's `dsyevd`, the symmetric divide-and-conquer eigensolver. C++ calls it directly
+(Accelerate on macOS, the system LAPACK on Linux); NumPy reaches it through
+`numpy.linalg.eigh`, and PyTorch through `torch.linalg.eigh`. `dsyevd` first reduces $C$ to a
+tridiagonal matrix with orthogonal Householder reflections, then splits the tridiagonal problem
+recursively, solving each half and merging the halves through a secular equation. Because every
+transformation is orthogonal, the result is backward stable: the computed eigenpairs are exact for
+a matrix within a small multiple of machine precision of $C$.
 
-$$
-\theta = \frac{C_{qq}-C_{pp}}{2C_{pq}}, \qquad
-t = \frac{\mathrm{sign}(\theta)}{|\theta| + \sqrt{\theta^2+1}}, \qquad
-c = \frac{1}{\sqrt{t^2+1}}, \qquad s = tc,
-$$
-
-the rotation is numerically stable even when $C_{pp}\approx C_{qq}$, where the naive
-$\tan(2\phi)$ formula loses precision. Each rotation is orthogonal, so it preserves the eigenvalues
-and the Frobenius norm while strictly reducing the off-diagonal norm. Sweeping over all pairs until
-that norm falls below a tolerance leaves the eigenvalues on the diagonal and the accumulated
-product of rotations holds the eigenvectors as its columns.
-
-Eigenvectors are only defined up to sign, and eigenvalues sort ties arbitrarily. The implementation
-therefore sorts by descending eigenvalue with the original index as a tie-break, and flips each
-eigenvector so its largest-magnitude entry is positive. Without those two conventions, two runs on
-the same data could report mirrored or permuted components.
+Eigenvectors are only defined up to sign, and eigenvalues sort ties arbitrarily. LAPACK returns
+ascending eigenvalues, so the implementation sorts them in descending order, keeping LAPACK's order
+for exact ties, and flips each eigenvector so its largest-magnitude entry is positive. Without those two conventions, two runs on
+the same data could report mirrored or permuted components. An exact tie leaves an eigenspace,
+not a direction, and which orthonormal basis of it LAPACK returns can differ between LAPACK builds;
+measured data essentially never produces exact ties.
 
 ## k-means
 

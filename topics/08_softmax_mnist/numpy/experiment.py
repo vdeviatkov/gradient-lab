@@ -1,7 +1,6 @@
-"""Run the scalar MNIST protocol (validation search, retraining, one test evaluation) on NumPy."""
+"""Run the shared MNIST protocol (validation search, retraining, one test evaluation) on NumPy."""
 
-from ml_scratch.pure.softmax_mnist import experiment as protocol
-
+from . import protocol
 from .model import SoftmaxRegression, byte_images
 
 

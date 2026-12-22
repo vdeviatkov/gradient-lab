@@ -4,9 +4,9 @@ from dataclasses import astuple
 
 import pytest
 import torch
-from ml_scratch.pure.backpropagation import FeedForwardNetwork as ScalarNetwork
-from ml_scratch.pure.backpropagation import check_gradient as scalar_check
-from ml_scratch.pure.backpropagation.experiment import (
+from ml_scratch.numpy.backpropagation import FeedForwardNetwork as NumpyNetwork
+from ml_scratch.numpy.backpropagation import check_gradient as numpy_check
+from ml_scratch.numpy.backpropagation.protocol import (
     BINARY_DATA,
     CONFIGURATIONS,
     REGRESSION_DATA,
@@ -44,22 +44,24 @@ def data_for(loss):
 
 
 @pytest.mark.parametrize("name,layers,loss", CONFIGURATIONS)
-def test_batched_passes_match_scalar_and_central_differences(name, layers, loss):
+def test_batched_passes_match_numpy_and_central_differences(name, layers, loss):
     data = data_for(loss)
-    network, scalar = (
+    network, numpy = (
         FeedForwardNetwork(layers, loss, 20260910),
-        ScalarNetwork(layers, loss, 20260910),
+        NumpyNetwork(layers, loss, 20260910),
     )
-    close(network.parameters(), scalar.parameters())
-    assert network.loss(data) == pytest.approx(scalar.loss(data), rel=1e-14)
-    close(network.gradient(data), scalar.gradient(data), rtol=1e-12, atol=1e-16)
+    close(network.parameters(), numpy.parameters())
+    assert network.loss(data) == pytest.approx(numpy.loss(data), rel=1e-14)
+    close(network.gradient(data), numpy.gradient(data), rtol=1e-12, atol=1e-16)
     close(
-        network.forward_many([x for x, _ in data]), [scalar.forward(x) for x, _ in data], rtol=1e-13
+        network.forward_many([x for x, _ in data]),
+        numpy.forward_many([x for x, _ in data]),
+        rtol=1e-13,
     )
     for x, _ in data[:5]:
-        close(network.predict(x), scalar.predict(x), rtol=1e-13)
-        assert network.predict_class(x) == scalar.predict_class(x)
-    assert network.accuracy(data) == scalar.accuracy(data)
+        close(network.predict(x), numpy.predict(x), rtol=1e-13)
+        assert network.predict_class(x) == numpy.predict_class(x)
+    assert network.accuracy(data) == numpy.accuracy(data)
     assert check_network_gradient(network, data).relative_error < 1e-8
 
 
@@ -76,25 +78,25 @@ def test_flat_storage_views_and_deep_copies():
     assert clone.weights[0][0, 0] == 42 and network.weights[0][0, 0] == 0
 
 
-def test_training_trajectory_matches_scalar():
+def test_training_trajectory_matches_numpy():
     layers = (DenseLayer(2, 6, T), DenseLayer(6, 3))
     config = NetworkTrainingConfig(learning_rate=0.5, max_epochs=40, batch_size=32, seed=3)
-    network, scalar = FeedForwardNetwork(layers, SOFTMAX, 9), ScalarNetwork(layers, SOFTMAX, 9)
-    result, reference = network.fit(SPIRAL.train, config), scalar.fit(SPIRAL.train, config)
+    network, numpy = FeedForwardNetwork(layers, SOFTMAX, 9), NumpyNetwork(layers, SOFTMAX, 9)
+    result, reference = network.fit(SPIRAL.train, config), numpy.fit(SPIRAL.train, config)
     assert result.epochs == reference.epochs and not result.converged
     close(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-11)
-    close(network.parameters(), scalar.parameters(), rtol=1e-10, atol=1e-13)
+    close(network.parameters(), numpy.parameters(), rtol=1e-10, atol=1e-13)
     converged = FeedForwardNetwork((DenseLayer(2, 4, T), DenseLayer(4, 1)), BCE, 20260910)
     trained = converged.fit(BINARY_DATA, NetworkTrainingConfig(0.5, 20000, target_loss=0.02))
     assert trained.converged and trained.loss_per_epoch[-1] <= 0.02
 
 
-def test_checker_matches_scalar_and_central_differences_are_second_order():
+def test_checker_matches_numpy_and_central_differences_are_second_order():
     network = FeedForwardNetwork((DenseLayer(2, 3, T), DenseLayer(3, 3)), SOFTMAX, seed=1)
     data = SPIRAL.train[:30]
     analytic = network.gradient(data)
     numerical = numerical_gradient(network, data)
-    expected = scalar_check(analytic.tolist(), numerical.tolist())
+    expected = numpy_check(analytic.tolist(), numerical.tolist())
     assert astuple(check_gradient(analytic, numerical)) == pytest.approx(astuple(expected))
 
     def error(estimate, epsilon):
@@ -139,12 +141,12 @@ def test_invalid_inputs():
         FeedForwardNetwork((DenseLayer(2, 1, S),), BCE)
 
 
-def test_torch_experiment_meets_criteria_and_matches_scalar_training():
+def test_torch_experiment_meets_criteria_and_matches_numpy_training():
     result = run_experiment()  # Raises unless every recorded criterion holds.
     assert [c.parameters for c in result.configurations] == [6, 27, 22, 17, 51, 103, 81]
     assert f"{result.step_sizes[0].central:.3e}" == "5.329e-04"
     assert result.detection.worst_parameter == 7
-    # Recorded pure-Python 4000-epoch values; the shuffle stream and initialization are shared.
+    # Recorded reference 4000-epoch values; the shuffle stream and initialization are shared.
     assert (result.linear.train, result.linear.validation, result.linear.test) == pytest.approx(
         (139 / 270, 48 / 90, 48 / 90)
     )
@@ -176,16 +178,16 @@ def test_tensor_inputs_with_graphs_are_detached():
     assert not network._flat.requires_grad
 
 
-def test_checkpoints_match_the_scalar_files_byte_for_byte(tmp_path):
+def test_checkpoints_match_the_numpy_files_byte_for_byte(tmp_path):
     layers = (DenseLayer(2, 5, R), DenseLayer(5, 3))
-    network, scalar = FeedForwardNetwork(layers, SOFTMAX, 31), ScalarNetwork(layers, SOFTMAX, 31)
-    ours, theirs = tmp_path / "torch.checkpoint", tmp_path / "scalar.checkpoint"
+    network, numpy = FeedForwardNetwork(layers, SOFTMAX, 31), NumpyNetwork(layers, SOFTMAX, 31)
+    ours, theirs = tmp_path / "torch.checkpoint", tmp_path / "numpy.checkpoint"
     network.save(ours)
-    scalar.save(theirs)
+    numpy.save(theirs)
     assert ours.read_bytes() == theirs.read_bytes()
     network.fit(SPIRAL.train[:40], NetworkTrainingConfig(max_epochs=5, batch_size=8))
     network.save(ours)
     restored = FeedForwardNetwork.load(ours)
     assert type(restored) is FeedForwardNetwork and restored.layers == layers
     assert torch.equal(restored.parameters(), network.parameters())
-    assert ScalarNetwork.load(ours).parameters() == network.parameters().tolist()
+    assert NumpyNetwork.load(ours).parameters().tolist() == network.parameters().tolist()

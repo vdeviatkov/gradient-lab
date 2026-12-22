@@ -2,8 +2,18 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
+
+// LAPACK's symmetric divide-and-conquer eigensolver, Fortran calling convention: every argument by
+// pointer, LP64 32-bit integers, and the hidden lengths of the two character arguments last. The
+// prototype is declared here rather than taken from a vendor header (Accelerate, OpenBLAS, MKL,
+// and reference LAPACK each ship a different one); the symbol is the same in all of them.
+extern "C" void dsyevd_(const char* jobz, const char* uplo, const int* n, double* a, const int* lda,
+                        double* w, double* work, const int* lwork, int* iwork, const int* liwork,
+                        int* info, std::size_t jobz_length, std::size_t uplo_length);
 
 namespace ml_scratch {
 namespace {
@@ -24,16 +34,6 @@ std::size_t validate_symmetric_matrix(const FeatureMatrix& matrix) {
         }
     }
     return size;
-}
-
-double off_diagonal_norm(const FeatureMatrix& matrix) {
-    double total = 0.0;
-    for (std::size_t row = 0; row < matrix.size(); ++row) {
-        for (std::size_t column = row + 1; column < matrix.size(); ++column) {
-            total += 2.0 * matrix[row][column] * matrix[row][column];
-        }
-    }
-    return std::sqrt(total);
 }
 
 // Flips each eigenvector so that its largest-magnitude entry is positive. Eigenvectors are only
@@ -83,89 +83,67 @@ FeatureMatrix covariance_matrix(const FeatureMatrix& data) {
     return covariance;
 }
 
-SymmetricEigenDecomposition jacobi_eigen_decomposition(const FeatureMatrix& matrix,
-                                                       const std::size_t max_sweeps,
-                                                       const double tolerance) {
+SymmetricEigenDecomposition symmetric_eigen_decomposition(const FeatureMatrix& matrix) {
     const std::size_t size = validate_symmetric_matrix(matrix);
-    if (max_sweeps == 0) {
-        throw std::invalid_argument("max_sweeps must be positive");
-    }
-    if (!std::isfinite(tolerance) || tolerance <= 0.0) {
-        throw std::invalid_argument("tolerance must be finite and positive");
+    if (size > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        throw std::invalid_argument("matrix is too large for 32-bit LAPACK indices");
     }
 
-    FeatureMatrix working = matrix;
-    // Columns of `rotations` accumulate the eigenvectors; it starts as the identity.
-    FeatureMatrix rotations(size, std::vector<double>(size, 0.0));
-    for (std::size_t index = 0; index < size; ++index) {
-        rotations[index][index] = 1.0;
-    }
-
-    double scale = 0.0;
-    for (std::size_t index = 0; index < size; ++index) {
-        scale = std::max(scale, std::abs(working[index][index]));
-    }
-    const double threshold = tolerance * std::max(scale, 1.0);
-
-    for (std::size_t sweep = 0; sweep < max_sweeps && off_diagonal_norm(working) > threshold;
-         ++sweep) {
-        for (std::size_t pivot = 0; pivot < size; ++pivot) {
-            for (std::size_t other = pivot + 1; other < size; ++other) {
-                if (std::abs(working[pivot][other]) <= threshold) {
-                    continue;
-                }
-
-                // Choose the rotation angle that zeroes working[pivot][other]. The stable form
-                // below avoids cancellation when the diagonal entries are nearly equal.
-                const double difference = working[other][other] - working[pivot][pivot];
-                const double theta = difference / (2.0 * working[pivot][other]);
-                const double signed_root = (theta >= 0.0 ? 1.0 : -1.0) /
-                                           (std::abs(theta) + std::sqrt(theta * theta + 1.0));
-                const double cosine = 1.0 / std::sqrt(signed_root * signed_root + 1.0);
-                const double sine = signed_root * cosine;
-
-                for (std::size_t index = 0; index < size; ++index) {
-                    const double pivot_entry = working[index][pivot];
-                    const double other_entry = working[index][other];
-                    working[index][pivot] = cosine * pivot_entry - sine * other_entry;
-                    working[index][other] = sine * pivot_entry + cosine * other_entry;
-                }
-                for (std::size_t index = 0; index < size; ++index) {
-                    const double pivot_entry = working[pivot][index];
-                    const double other_entry = working[other][index];
-                    working[pivot][index] = cosine * pivot_entry - sine * other_entry;
-                    working[other][index] = sine * pivot_entry + cosine * other_entry;
-                }
-                for (std::size_t index = 0; index < size; ++index) {
-                    const double pivot_entry = rotations[index][pivot];
-                    const double other_entry = rotations[index][other];
-                    rotations[index][pivot] = cosine * pivot_entry - sine * other_entry;
-                    rotations[index][other] = sine * pivot_entry + cosine * other_entry;
-                }
-            }
+    // LAPACK reads column-major storage. Within the symmetry tolerance the symmetric part is
+    // decomposed, and a symmetric matrix is its own transpose, so the layout question disappears.
+    const int order = static_cast<int>(size);
+    std::vector<double> storage(size * size);
+    for (std::size_t row = 0; row < size; ++row) {
+        for (std::size_t column = 0; column < size; ++column) {
+            storage[column * size + row] = 0.5 * matrix[row][column] + 0.5 * matrix[column][row];
         }
     }
 
-    std::vector<std::size_t> order(size);
-    std::iota(order.begin(), order.end(), 0);
-    std::sort(order.begin(), order.end(),
-              [&working](const std::size_t left, const std::size_t right) {
-                  if (working[left][left] == working[right][right]) {
-                      return left < right;
-                  }
-                  return working[left][left] > working[right][right];
-              });
+    // A first call with lwork = liwork = -1 only reports the workspace sizes dsyevd needs.
+    const char jobz = 'V';
+    const char uplo = 'L';
+    std::vector<double> eigenvalues(size);
+    double work_size = 0.0;
+    int iwork_size = 0;
+    int query = -1;
+    int info = 0;
+    dsyevd_(&jobz, &uplo, &order, storage.data(), &order, eigenvalues.data(), &work_size, &query,
+            &iwork_size, &query, &info, 1, 1);
+    if (info != 0) {
+        throw std::runtime_error("LAPACK dsyevd workspace query failed");
+    }
+    const int lwork = static_cast<int>(work_size);
+    const int liwork = iwork_size;
+    std::vector<double> work(static_cast<std::size_t>(std::max(lwork, 1)));
+    std::vector<int> iwork(static_cast<std::size_t>(std::max(liwork, 1)));
+    dsyevd_(&jobz, &uplo, &order, storage.data(), &order, eigenvalues.data(), work.data(), &lwork,
+            iwork.data(), &liwork, &info, 1, 1);
+    if (info != 0) {
+        throw std::runtime_error("LAPACK dsyevd did not converge");
+    }
+    for (std::size_t index = 0; index < size; ++index) {
+        if (!std::isfinite(eigenvalues[index])) {
+            throw std::overflow_error("eigendecomposition overflowed; rescale the matrix");
+        }
+    }
+
+    // dsyevd returns ascending eigenvalues; a stable sort keeps its order for ties.
+    std::vector<std::size_t> indices(size);
+    std::iota(indices.begin(), indices.end(), 0);
+    std::stable_sort(indices.begin(), indices.end(),
+                     [&eigenvalues](const std::size_t left, const std::size_t right) {
+                         return eigenvalues[left] > eigenvalues[right];
+                     });
 
     SymmetricEigenDecomposition decomposition;
     decomposition.eigenvalues.reserve(size);
     decomposition.eigenvectors.reserve(size);
-    for (const std::size_t index : order) {
-        decomposition.eigenvalues.push_back(working[index][index]);
-        std::vector<double> eigenvector(size);
-        for (std::size_t row = 0; row < size; ++row) {
-            eigenvector[row] = rotations[row][index];
-        }
-        decomposition.eigenvectors.push_back(std::move(eigenvector));
+    for (const std::size_t index : indices) {
+        decomposition.eigenvalues.push_back(eigenvalues[index]);
+        // Column `index` of the column-major result is the eigenvector.
+        decomposition.eigenvectors.emplace_back(
+            storage.begin() + static_cast<std::ptrdiff_t>(index * size),
+            storage.begin() + static_cast<std::ptrdiff_t>((index + 1) * size));
     }
     normalize_signs(decomposition.eigenvectors);
     return decomposition;
@@ -191,7 +169,7 @@ void PrincipalComponentAnalysis::fit(const FeatureMatrix& data) {
     }
 
     const FeatureMatrix covariance = covariance_matrix(data);
-    const SymmetricEigenDecomposition decomposition = jacobi_eigen_decomposition(covariance);
+    const SymmetricEigenDecomposition decomposition = symmetric_eigen_decomposition(covariance);
 
     mean_ = column_means(data);
     components_.assign(decomposition.eigenvectors.begin(),

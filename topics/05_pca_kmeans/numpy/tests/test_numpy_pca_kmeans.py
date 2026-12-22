@@ -7,42 +7,36 @@ from ml_scratch.numpy.pca_kmeans import (
     PrincipalComponentAnalysis,
     cluster_purity,
     covariance_matrix,
-    jacobi_eigen_decomposition,
+    symmetric_eigen_decomposition,
 )
 from ml_scratch.numpy.pca_kmeans.experiment import run_experiment
-from ml_scratch.pure.pca_kmeans import KMeans as ScalarKMeans
-from ml_scratch.pure.pca_kmeans import PrincipalComponentAnalysis as ScalarPCA
-from ml_scratch.pure.pca_kmeans.experiment import build_dataset
-from ml_scratch.pure.pca_kmeans.experiment import run_experiment as scalar_experiment
+from ml_scratch.numpy.pca_kmeans.protocol import build_dataset
 
 
-def test_jacobi_residual_orthogonality_and_independent_eigenvalues():
+def test_eigenpairs_residual_orthogonality_order_and_signs():
     rng = np.random.default_rng(41)
     values = rng.normal(size=(5, 5))
     a = values.T @ values
-    decomposition = jacobi_eigen_decomposition(a)
+    decomposition = symmetric_eigen_decomposition(a)
     w, v = decomposition.eigenvalues, decomposition.eigenvectors
     np.testing.assert_allclose(a @ v.T, v.T * w, atol=1e-10)
     np.testing.assert_allclose(v @ v.T, np.eye(5), atol=1e-12)
-    np.testing.assert_allclose(w, np.linalg.eigvalsh(a)[::-1], atol=1e-10)
+    np.testing.assert_allclose(w.sum(), np.trace(a), rtol=1e-12)
+    assert (np.diff(w) <= 0).all()
     for row in v:
         assert row[np.argmax(abs(row))] >= 0
-    with pytest.raises(RuntimeError):
-        jacobi_eigen_decomposition(a, max_sweeps=1, tolerance=1e-15)
 
 
-def test_covariance_pca_scalar_and_full_reconstruction():
+def test_covariance_pca_and_full_reconstruction():
     x = np.asarray(build_dataset().train.features)
     np.testing.assert_allclose(covariance_matrix(x), np.cov(x, rowvar=False), atol=1e-13)
-    model, scalar = PrincipalComponentAnalysis(2), ScalarPCA(2)
+    model = PrincipalComponentAnalysis(2)
     model.fit(x)
-    scalar.fit(x.tolist())
-    np.testing.assert_allclose(model.explained_variance, scalar.explained_variance, atol=1e-12)
-    np.testing.assert_allclose(model.components, scalar.components, atol=1e-11)
+    projected = model.transform_many(x)
     np.testing.assert_allclose(
-        model.transform_many(x), scalar.transform_many(x.tolist()), atol=1e-11
+        np.cov(projected, rowvar=False), np.diag(model.explained_variance[:2]), atol=1e-12
     )
-    assert model.reconstruction_error(x) == pytest.approx(scalar.reconstruction_error(x.tolist()))
+    assert model.reconstruction_error(x) > 0
     full = PrincipalComponentAnalysis(4)
     full.fit(x)
     np.testing.assert_allclose(full.inverse_transform(full.transform(x[0])), x[0], atol=1e-12)
@@ -53,14 +47,14 @@ def test_covariance_pca_scalar_and_full_reconstruction():
 
 
 @pytest.mark.parametrize("initialization", list(KMeansInitialization))
-def test_lloyd_scalar_restarts_history_and_reproducibility(initialization):
+def test_lloyd_restarts_history_and_reproducibility(initialization):
     x = build_dataset().train.features
     config = KMeansConfig(initialization=initialization, seed=17, restarts=4)
-    model, scalar = KMeans(3), ScalarKMeans(3)
-    result, reference = model.fit(x, config), scalar.fit(x, config)
-    np.testing.assert_allclose(model.centroids, scalar.centroids, atol=1e-12)
-    np.testing.assert_array_equal(model.labels, scalar.labels)
-    assert result.inertia == pytest.approx(reference.inertia)
+    model = KMeans(3)
+    result = model.fit(x, config)
+    distances = ((np.asarray(x)[:, None, :] - model.centroids) ** 2).sum(axis=2)
+    np.testing.assert_array_equal(model.labels, distances.argmin(axis=1))
+    assert result.inertia == pytest.approx(distances.min(axis=1).sum())
     assert result.converged
     for restart in result.restarts:
         assert all(
@@ -103,7 +97,7 @@ def test_invalid_controls_unfitted_and_failed_fit_preserves_state():
         PrincipalComponentAnalysis(1).transform([0])
     for matrix in ([[1, 2]], [[1, 2], [0, 1]]):
         with pytest.raises(ValueError):
-            jacobi_eigen_decomposition(matrix)
+            symmetric_eigen_decomposition(matrix)
     for config in (
         KMeansConfig(restarts=0),
         KMeansConfig(tolerance=-1),
@@ -128,13 +122,9 @@ def test_invalid_controls_unfitted_and_failed_fit_preserves_state():
         covariance_matrix([[1e308], [-1e308]])
 
 
-def test_numpy_pca_kmeans_experiment_matches_scalar():
-    result, scalar = run_experiment(), scalar_experiment()
-    assert result.selected_clusters == scalar.selected_clusters == 3
-    np.testing.assert_allclose(result.variance_ratio, scalar.variance_ratio, atol=1e-12)
-    np.testing.assert_allclose(
-        result.reconstruction_errors, scalar.reconstruction_errors, atol=1e-12
-    )
-    np.testing.assert_allclose(result.validation_inertia, scalar.validation_inertia, atol=1e-10)
+def test_numpy_pca_kmeans_experiment():
+    result = run_experiment()
+    assert result.selected_clusters == 3
+    assert sum(result.variance_ratio) == pytest.approx(1)
+    assert np.all(np.diff(result.reconstruction_errors) <= 0)
     assert result.raw.test_purity == result.projected.test_purity == 1
-    assert result.raw.test_inertia == pytest.approx(scalar.raw.test_inertia)

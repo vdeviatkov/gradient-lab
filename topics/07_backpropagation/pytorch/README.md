@@ -30,11 +30,11 @@ configuration in the experiment.
 Inputs are converted to detached CPU float64 at the boundary, so a feature tensor that requires
 gradients does not drag its graph into the model. `predict_class` and `accuracy` return Python
 numbers. Gradients, parameters, forward outputs, and predictions return tensors. The value types,
-initialization, and shuffle stream are the scalar model's, so a run follows the scalar and NumPy
-trajectories up to floating-point reduction order. The [experiment](experiment.py) is the scalar
+initialization, and shuffle stream are shared with NumPy, so a run follows the NumPy
+trajectory up to floating-point reduction order. The [experiment](experiment.py) is the shared
 protocol with this backend's network and checker.
 
-[Tests](tests/test_torch_backpropagation.py) mirror the NumPy suite: scalar agreement, matching
+[Tests](tests/test_torch_backpropagation.py) mirror the NumPy suite: NumPy agreement, matching
 training trajectories, view aliasing, the checker and error orders, stability, invalid input,
 byte-identical checkpoints, and the full experiment. They add the autograd oracle and the detachment of tensor inputs that require
 gradients. Only CPU behavior is tested.

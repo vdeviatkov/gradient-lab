@@ -2,24 +2,21 @@ import numpy as np
 import pytest
 from ml_scratch.numpy.perceptron import Perceptron
 from ml_scratch.numpy.perceptron.experiment import run_experiment
-from ml_scratch.pure.perceptron import Perceptron as ScalarPerceptron
 
-from ml_scratch.pure.datasets import logic_gate_dataset
+from ml_scratch.datasets import logic_gate_dataset
 
 
 @pytest.mark.parametrize("gate", ["and", "or", "xor"])
 @pytest.mark.parametrize("shuffle", [False, True])
-def test_matches_scalar_training(gate, shuffle):
+def test_seeded_gate_training(gate, shuffle):
     data = logic_gate_dataset(gate)
-    array, scalar = Perceptron(2, seed=7), ScalarPerceptron(2, seed=7)
-    result = array.fit(data, shuffle=shuffle)
-    reference = scalar.fit(data, shuffle=shuffle)
-    assert result == reference
-    np.testing.assert_allclose(array.weights, scalar.weights, atol=1e-14)
-    assert array.bias == pytest.approx(scalar.bias)
-    np.testing.assert_array_equal(
-        array.predict_many(x for x, _ in data), scalar.predict_many(x for x, _ in data)
-    )
+    model = Perceptron(2, seed=7)
+    result = model.fit(data, shuffle=shuffle)
+    assert result.converged == (gate != "xor")
+    assert result == Perceptron(2, seed=7).fit(data, shuffle=shuffle)
+    predictions = model.predict_many(x for x, _ in data)
+    np.testing.assert_array_equal(predictions, [model.predict(x) for x, _ in data])
+    assert (model.accuracy(data) == 1) == result.converged
 
 
 def test_hand_computed_online_update_and_boundary():

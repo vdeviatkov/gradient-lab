@@ -4,8 +4,8 @@ import math
 import random
 
 import torch
-from ml_scratch.pure.backpropagation.checkpoint import load_checkpoint, save_checkpoint
-from ml_scratch.pure.backpropagation.model import (
+from ml_scratch.numpy.backpropagation.checkpoint import load_checkpoint, save_checkpoint
+from ml_scratch.numpy.backpropagation.config import (
     Activation,
     Loss,
     NetworkTrainingConfig,
@@ -34,7 +34,7 @@ class ClassificationNetwork:
     """The topic 07 architecture, initialization, flat layout, and checkpoints, trained by kernels.
 
     Parameters live in one flat float64 device tensor with per-layer weight and bias views, in
-    the scalar layout, so `parameters()` and checkpoints are interchangeable with every other
+    the shared layout, so `parameters()` and checkpoints are interchangeable with every other
     backend. Datasets are topic 08's DeviceDataset: uint8 pixels stay uint8 on the device.
     """
 
@@ -229,7 +229,7 @@ class ClassificationNetwork:
         return torch.cat(self._backward(inputs, delta, 0.0, apply=False)).cpu()
 
     def fit(self, dataset, config=None):
-        """Mini-batch gradient descent; the scalar shuffle stream's order is uploaded per epoch."""
+        """Mini-batch gradient descent; the shared shuffle stream's order is uploaded per epoch."""
         config = config or NetworkTrainingConfig()
         data = self._prepare(dataset)
         n = len(data)

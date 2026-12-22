@@ -1,6 +1,5 @@
 import copy
 import math
-from dataclasses import astuple
 
 import numpy as np
 import pytest
@@ -15,10 +14,9 @@ from ml_scratch.numpy.backpropagation import (
     forward_difference_gradient,
     numerical_gradient,
 )
+from ml_scratch.numpy.backpropagation.config import mt19937
 from ml_scratch.numpy.backpropagation.experiment import run_experiment
-from ml_scratch.pure.backpropagation import FeedForwardNetwork as ScalarNetwork
-from ml_scratch.pure.backpropagation import check_gradient as scalar_check
-from ml_scratch.pure.backpropagation.experiment import (
+from ml_scratch.numpy.backpropagation.protocol import (
     BINARY_DATA,
     CONFIGURATIONS,
     REGRESSION_DATA,
@@ -35,24 +33,14 @@ def data_for(loss):
 
 
 @pytest.mark.parametrize("name,layers,loss", CONFIGURATIONS)
-def test_batched_passes_match_scalar_and_central_differences(name, layers, loss):
+def test_batched_passes_match_central_differences(name, layers, loss):
     data = data_for(loss)
-    network, scalar = (
-        FeedForwardNetwork(layers, loss, 20260910),
-        ScalarNetwork(layers, loss, 20260910),
-    )
-    np.testing.assert_array_equal(network.parameters(), scalar.parameters())
-    assert network.loss(data) == pytest.approx(scalar.loss(data), rel=1e-14)
+    network = FeedForwardNetwork(layers, loss, 20260910)
     np.testing.assert_allclose(
-        network.gradient(data), scalar.gradient(data), rtol=1e-12, atol=1e-16
+        network.forward_many([x for x, _ in data]),
+        [network.forward(x) for x, _ in data],
+        rtol=1e-13,
     )
-    np.testing.assert_allclose(
-        network.forward_many([x for x, _ in data]), [scalar.forward(x) for x, _ in data], rtol=1e-13
-    )
-    for x, _ in data[:5]:
-        np.testing.assert_allclose(network.predict(x), scalar.predict(x), rtol=1e-13)
-        assert network.predict_class(x) == scalar.predict_class(x)
-    assert network.accuracy(data) == scalar.accuracy(data)
     assert check_network_gradient(network, data).relative_error < 1e-8
 
 
@@ -69,26 +57,24 @@ def test_flat_storage_views_and_deep_copies():
     assert clone.weights[0][0, 0] == 42 and network.weights[0][0, 0] == 0
 
 
-def test_training_trajectory_matches_scalar():
+def test_training_reduces_loss():
     layers = (DenseLayer(2, 6, T), DenseLayer(6, 3))
     config = NetworkTrainingConfig(learning_rate=0.5, max_epochs=40, batch_size=32, seed=3)
-    network, scalar = FeedForwardNetwork(layers, SOFTMAX, 9), ScalarNetwork(layers, SOFTMAX, 9)
-    result, reference = network.fit(SPIRAL.train, config), scalar.fit(SPIRAL.train, config)
-    assert result.epochs == reference.epochs and not result.converged
-    np.testing.assert_allclose(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-11)
-    np.testing.assert_allclose(network.parameters(), scalar.parameters(), rtol=1e-10, atol=1e-13)
+    network = FeedForwardNetwork(layers, SOFTMAX, 9)
+    result = network.fit(SPIRAL.train, config)
+    assert result.epochs == 40 and not result.converged
+    assert result.loss_per_epoch[-1] < result.loss_per_epoch[0]
     converged = FeedForwardNetwork((DenseLayer(2, 4, T), DenseLayer(4, 1)), BCE, 20260910)
     trained = converged.fit(BINARY_DATA, NetworkTrainingConfig(0.5, 20000, target_loss=0.02))
     assert trained.converged and trained.loss_per_epoch[-1] <= 0.02
 
 
-def test_checker_matches_scalar_and_central_differences_are_second_order():
+def test_checker_matches_central_differences_are_second_order():
     network = FeedForwardNetwork((DenseLayer(2, 3, T), DenseLayer(3, 3)), SOFTMAX, seed=1)
     data = SPIRAL.train[:30]
     analytic = network.gradient(data)
     numerical = numerical_gradient(network, data)
-    expected = scalar_check(analytic.tolist(), numerical.tolist())
-    assert astuple(check_gradient(analytic, numerical)) == pytest.approx(astuple(expected))
+    assert check_gradient(analytic, numerical).passed
 
     def error(estimate, epsilon):
         return check_gradient(analytic, estimate(network, data, epsilon)).relative_error
@@ -132,12 +118,12 @@ def test_invalid_inputs():
         FeedForwardNetwork((DenseLayer(2, 1, S),), BCE)
 
 
-def test_numpy_experiment_meets_criteria_and_matches_scalar_training():
+def test_numpy_experiment_meets_criteria():
     result = run_experiment()  # Raises unless every recorded criterion holds.
     assert [c.parameters for c in result.configurations] == [6, 27, 22, 17, 51, 103, 81]
     assert f"{result.step_sizes[0].central:.3e}" == "5.329e-04"
     assert result.detection.worst_parameter == 7
-    # Recorded pure-Python 4000-epoch values; the shuffle stream and initialization are shared.
+    # Recorded 4000-epoch values; the shuffle stream and initialization are shared.
     assert (result.linear.train, result.linear.validation, result.linear.test) == pytest.approx(
         (139 / 270, 48 / 90, 48 / 90)
     )
@@ -146,16 +132,59 @@ def test_numpy_experiment_meets_criteria_and_matches_scalar_training():
     assert not result.trajectory[2].result.passed  # The documented norm-ratio degeneracy.
 
 
-def test_checkpoints_match_the_scalar_files_byte_for_byte(tmp_path):
+def test_checkpoints_round_trip(tmp_path):
     layers = (DenseLayer(2, 5, R), DenseLayer(5, 3))
-    network, scalar = FeedForwardNetwork(layers, SOFTMAX, 31), ScalarNetwork(layers, SOFTMAX, 31)
-    ours, theirs = tmp_path / "numpy.checkpoint", tmp_path / "scalar.checkpoint"
-    network.save(ours)
-    scalar.save(theirs)
-    assert ours.read_bytes() == theirs.read_bytes()
+    network = FeedForwardNetwork(layers, SOFTMAX, 31)
+    ours = tmp_path / "numpy.checkpoint"
     network.fit(SPIRAL.train[:40], NetworkTrainingConfig(max_epochs=5, batch_size=8))
     network.save(ours)
     restored = FeedForwardNetwork.load(ours)
     assert type(restored) is FeedForwardNetwork and restored.layers == layers
     np.testing.assert_array_equal(restored.parameters(), network.parameters())
-    assert ScalarNetwork.load(ours).parameters() == network.parameters().tolist()
+
+
+def test_mt19937_reproduces_the_cpp_standard_engine():
+    # The C++ standard requires the 10000th output of a default-constructed std::mt19937
+    # (seed 5489) to be 4123659995.
+    engine = mt19937(5489)
+    for _ in range(9999):
+        engine.getrandbits(32)
+    assert engine.getrandbits(32) == 4123659995
+    with pytest.raises(ValueError):
+        mt19937(-1)
+
+
+def test_checkpoint_reads_older_versions_and_rejects_what_it_cannot_restore(tmp_path):
+    path = tmp_path / "network.checkpoint"
+    # Version 1 predates the normalization, dropout, and residual fields.
+    path.write_text("ml_scratch_feedforward 1\nloss 2\nlayers 1\n2 3 0\nparameters 9\n" + "1\n" * 9)
+    restored = FeedForwardNetwork.load(path)
+    assert restored.layers == (DenseLayer(2, 3),) and restored.parameters().tolist() == [1.0] * 9
+    path.write_text("ml_scratch_feedforward 2\nloss 0\nlayers 1\n1 1 3 0 0\nparameters 2\n2\n3\n"
+                    "statistics 0\n")  # fmt: skip
+    assert FeedForwardNetwork.load(path).parameters().tolist() == [2.0, 3.0]
+
+    layer = "ml_scratch_feedforward 3\nloss 2\nlayers 1\n2 3 {}\nparameters 9\n" + "0\n" * 9
+    for text in (
+        "something 1\n",
+        "ml_scratch_feedforward 4\nloss 2\n",
+        "ml_scratch_feedforward 1\nloss 7\n",
+        "ml_scratch_feedforward 1\nloss 2\nlayers 0\nparameters 0\n",
+        "ml_scratch_feedforward 1\nloss 2\nlayers 1\n2 3 0\nparameters 4\n1\n2\n3\n4\n",
+        "ml_scratch_feedforward 1\nloss 2\nlayers 1\n2 3 0\nparameters 9\n1\n2\n",
+        "ml_scratch_feedforward 1\nloss 2\nlayers 1\n2 3 0\nparameters 9\n" + "x\n" * 9,
+        "ml_scratch_feedforward 1\nloss 2\nlayers 1\n2 3 99\nparameters 9\n",
+        "ml_scratch_feedforward 1\nloss 2\nlayers 1\n2 -3 0\nparameters 9\n",
+        layer.format("4 0 0 0"),  # leaky rectifier
+        layer.format("0 1 0 0"),  # batch normalization
+        layer.format("0 0 0.5 0"),  # dropout
+        layer.format("0 0 0 1"),  # residual skip
+        layer.format("0 0 0 0") + "statistics 4\n",
+        layer.format("0 0 0 0") + "nan\n",
+        "ml_scratch_feedforward 1\nloss 2\nlayers 1\n2 1 0\nparameters 3\n1\ninf\n2\n",
+    ):
+        path.write_text(text)
+        with pytest.raises(ValueError):
+            FeedForwardNetwork.load(path)
+    with pytest.raises(FileNotFoundError):
+        FeedForwardNetwork.load(tmp_path / "missing.checkpoint")

@@ -4,7 +4,7 @@ import math
 import random
 
 import torch
-from ml_scratch.pure.logistic_regression.model import (
+from ml_scratch.numpy.logistic_regression.config import (
     ClassificationMetrics,
     ConfusionMatrix,
     LogisticTrainingConfig,

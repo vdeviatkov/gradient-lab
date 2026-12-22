@@ -4,7 +4,7 @@ import math
 import random
 
 import torch
-from ml_scratch.pure.linear_regression.model import (
+from ml_scratch.numpy.linear_regression.config import (
     Optimizer,
     TrainingConfig,
     TrainingResult,

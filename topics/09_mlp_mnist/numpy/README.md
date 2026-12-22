@@ -7,7 +7,7 @@
 [Tests](tests/test_numpy_mlp_mnist.py)
 
 ```bash
-python -m pip install -e ".[dev,numpy]"
+python -m pip install -e ".[dev]"
 python -m ml_scratch.numpy.mlp_mnist.experiment
 # Equivalent installed command: ml-numpy-mlp-mnist
 python -m pytest topics/09_mlp_mnist/numpy/tests
@@ -25,12 +25,6 @@ activation buffer. The softmax baseline is the
 [topic 08 NumPy model](../../08_softmax_mnist/numpy/README.md), and checkpoints are the shared C++
 text format.
 
-The configuration types and shuffle stream are the scalar ones. On full MNIST this backend printed
-the scalar output exactly, apart from wall-clock time.
-
-[Tests](tests/test_numpy_mlp_mnist.py) cover:
-- trajectories, gradients, predictions, and confusion matrices against the scalar network;
-- chunked evaluation, plain `(features, label)` input, checkpoints shared with the scalar network,
-  divergence, and invalid input;
-- with MNIST, a subset protocol against the scalar experiment, and the full experiment's recorded
-  results.
+The [experiment protocol](protocol.py) shares splits and selection rules across backends.
+Tests compare byte and dense examples, verify chunked evaluation, and run the protocol
+on synthetic IDX files. With MNIST installed, they also check the recorded full run.

@@ -2,26 +2,22 @@ import numpy as np
 import pytest
 from ml_scratch.numpy.mlp import MlpParameters, XorMlp
 from ml_scratch.numpy.mlp.experiment import gradient_check, run_experiment
-from ml_scratch.pure.mlp import XorMlp as ScalarMlp
 
-from ml_scratch.pure.datasets import logic_gate_dataset
+from ml_scratch.datasets import logic_gate_dataset
 
 DATA = logic_gate_dataset("xor")
 NAMES = ("input_weights", "hidden_biases", "output_weights", "output_bias")
 
 
-def test_scalar_forward_gradient_and_one_epoch():
-    model, scalar = XorMlp(seed=7), ScalarMlp(seed=7)
-    assert model.parameters == scalar.parameters
-    for x, _ in DATA:
-        assert model.logit(x) == pytest.approx(scalar.logit(x), abs=1e-14)
-    analytic, reference = model.gradient(DATA), scalar.gradient(DATA)
-    for name in NAMES:
-        np.testing.assert_allclose(getattr(analytic, name), getattr(reference, name), atol=1e-14)
+def test_one_epoch_applies_the_batch_gradient():
+    model = XorMlp(seed=7)
+    before, gradient = model.parameters, model.gradient(DATA)
     model.fit(DATA, max_epochs=1)
-    scalar.fit(DATA, max_epochs=1)
     for name in NAMES:
-        np.testing.assert_allclose(getattr(model, name), getattr(scalar, name), atol=1e-14)
+        expected = np.asarray(getattr(before, name)) - model.learning_rate * np.asarray(
+            getattr(gradient, name)
+        )
+        np.testing.assert_allclose(getattr(model, name), expected, atol=1e-14)
 
 
 def test_independent_central_differences_and_parameter_copy():
@@ -45,7 +41,7 @@ def test_extreme_logits_and_convergence():
     model = XorMlp(seed=7)
     result = model.fit(DATA)
     assert result.converged and model.accuracy(DATA) == 1
-    assert result.epochs == ScalarMlp(seed=7).fit(DATA).epochs
+    assert result.epochs == 344
     assert not XorMlp(hidden_units=1).fit(DATA, max_epochs=10).converged
 
 

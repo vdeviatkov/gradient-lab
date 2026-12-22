@@ -4,7 +4,11 @@ import math
 import random
 
 import torch
-from ml_scratch.pure.backpropagation.model import Loss, NetworkTrainingConfig, NetworkTrainingResult
+from ml_scratch.numpy.backpropagation.config import (
+    Loss,
+    NetworkTrainingConfig,
+    NetworkTrainingResult,
+)
 from ml_scratch.pytorch.backpropagation.model import FeedForwardNetwork
 from ml_scratch.pytorch.softmax_mnist.model import ByteImageDataset, DenseDataset
 
@@ -125,7 +129,7 @@ class ClassificationNetwork(FeedForwardNetwork):
 
     @torch.no_grad()
     def fit(self, dataset, config=None):
-        """Mini-batch gradient descent with the scalar model's local random.Random shuffle."""
+        """Mini-batch gradient descent with a local seeded shuffle."""
         config = config or NetworkTrainingConfig()
         data = self._prepare(dataset)
         n = len(data)

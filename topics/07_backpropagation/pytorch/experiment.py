@@ -1,6 +1,6 @@
-"""Run the scalar protocol (checks, step-size sweep, spiral training) on the PyTorch backend."""
+"""Run the shared protocol (checks, step-size sweep, spiral training) on the PyTorch backend."""
 
-from ml_scratch.pure.backpropagation import experiment as protocol
+from ml_scratch.numpy.backpropagation import protocol
 
 from . import gradient_check
 from .model import FeedForwardNetwork

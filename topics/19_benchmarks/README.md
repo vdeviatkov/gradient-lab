@@ -197,9 +197,8 @@ what standard-library-only and no third-party dependencies buys.
 ## Limitations
 
 These are single-machine, single-compiler, single-configuration numbers: one clang, one arm64
-laptop, one build type. The cross-language comparison this file's JSON format exists for does not
-exist yet — the NumPy, PyTorch, JAX and Triton columns of the status table are still planned — so
-nothing here is yet a comparison *between* implementations, only a measurement of one. The line
+laptop, one build type. This benchmark covers C++ alone. Other backends have no
+matching benchmark results for this topic. The line
 counts are a crude proxy for complexity and ignore how much of the work each line does. And the
 CNN forward figure should be re-measured before it is quoted anywhere.
 

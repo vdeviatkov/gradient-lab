@@ -1,6 +1,6 @@
 # Linear regression mathematics
 
-[Topic and experiment](README.md) · [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
 
 For a feature vector $x \in \mathbb{R}^d$, linear regression predicts
 
@@ -14,8 +14,7 @@ $$
 \mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(\hat y_i-y_i)^2,
 $$
 
-and the two implementations descend on it under different but equivalent conventions, which is
-worth stating because it changes what a learning rate means.
+and the choice of loss scaling changes the step taken at a given learning rate.
 
 The C++ implementation minimizes the half-MSE objective $\tfrac12\mathrm{MSE}$. Halving does
 not move the optimum and it cancels the factor of two that differentiation produces, so for a
@@ -29,7 +28,7 @@ $$
 = \frac{1}{|B|}\sum_{i \in B}(\hat y_i-y_i).
 $$
 
-The pure-Python implementation minimizes the MSE itself, so each of its gradients carries the
+NumPy and PyTorch minimize the MSE itself, so their gradients carry the
 factor of two the derivative produces:
 
 $$
@@ -42,10 +41,8 @@ $$
 
 It takes the longer form so that its `gradient` method really is the gradient of the
 `mean_squared_error` method beside it, which a central-difference test checks. The consequence is
-that the same nominal learning rate takes a step twice as large in Python as in C++, and the
-experiment measures exactly that: halving the Python rate reproduces the C++ epoch counts to the
-epoch. Neither convention is wrong, and reading the two implementations' epoch counts side by side
-without accounting for it would be.
+that NumPy takes twice the C++ step at the same nominal learning rate. Halve the NumPy
+rate to compare updates from identical weights on the same batch.
 
 ## The Hessian, the largest usable step, and the condition number
 
@@ -61,8 +58,8 @@ Two of its properties decide everything about gradient descent on this problem.
 **The largest step.** Along an eigenvector of $H$ with eigenvalue $\lambda$, one gradient step
 multiplies the error by $1 - \eta\lambda$. Every such factor is below one in magnitude exactly
 when $0 < \eta < 2/\lambda_{\max}$, so that is the stability boundary — not a heuristic but an
-equality. The pure-Python experiment computes $\lambda_{\max}$ by power iteration, predicts
-$2/\lambda_{\max} = 0.600000000$, and measures $0.600001006$ by bisection.
+equality. The NumPy experiment computes $\lambda_{\max}$ by power iteration, predicts
+$2/\lambda_{\max} = 0.600000000$, and tests rates 1% below and above that boundary.
 
 **The number of steps.** With $\kappa = \lambda_{\max}/\lambda_{\min}$, the best fixed step
 contracts the error by at most $(\kappa-1)/(\kappa+1)$ per iteration, so the iterations needed for
@@ -74,7 +71,7 @@ restores $\kappa \approx 1$ and the epoch count with it.
 Full-batch gradient descent uses the entire dataset for one update. Stochastic gradient descent
 uses one example per update. Mini-batch gradient descent lies between them. SGD and mini-batch
 training shuffle an index vector with a recorded seed; they do not copy or mutate the dataset.
-Every gradient-based fit starts from zero weights and bias so optimizer comparisons share the same
+Every optimizer in the experiment starts from zero weights and bias so optimizer comparisons share the same
 initial state.
 
 ## Closed-form reference
@@ -87,20 +84,18 @@ $$
 (X^T X)\theta = X^T y.
 $$
 
-Both implementations construct these products with loops and solve the system by Gaussian
-elimination with partial pivoting, without calling a linear-algebra or machine-learning framework.
+C++ builds the normal equations with loops. NumPy and PyTorch use matrix products.
+All three solve the system by explicit Gaussian elimination with partial pivoting.
 Forming $X^T X$ is useful pedagogically but squares the condition number of $X$; QR or SVD is
 preferable in production. A rank-deficient design matrix has no unique normal-equation solution,
-so both implementations reject it rather than silently selecting one.
+so all three reject it.
 
 Near-rank-deficiency is the harder case, because nothing raises. When two features are nearly
 collinear the solution is unique but the valley around it is almost flat, so the individual
 coefficients are determined only weakly while the combination the data actually constrains is
-determined well. The experiment measures this: as two features are brought from a separation of
-$10^{-2}$ to $10^{-6}$, the fitted coefficients travel from $(2.0, 3.0)$ to $(-370, +375)$ while
-their sum stays at $4.9995$ and the training error does not change in its first four significant
-figures. The lesson is not that the solver failed — it returned a correct least-squares solution
-every time — but that "the coefficient of $x_1$" was not a question the data could answer.
+determined well. At separation $10^{-6}$ and seed `20260903`, the NumPy fit gives
+coefficients near $(-310.79, 315.79)$. Their sum remains close to 5. The individual
+coefficients are poorly determined even though predictions fit the training data closely.
 
 ## Evaluation
 

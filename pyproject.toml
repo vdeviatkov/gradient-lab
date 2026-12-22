@@ -10,14 +10,13 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "Vladyslav Deviatkov" }]
-dependencies = []
+dependencies = ["numpy>=2.0"]
 
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",
   "ruff>=0.6",
 ]
-numpy = ["numpy>=2.0"]
 pytorch = [
   "torch>=2.3",
   "torchvision>=0.18",
@@ -30,16 +29,6 @@ triton = [
 ]
 
 [project.scripts]
-ml-perceptron-logic-gates = "ml_scratch.pure.perceptron.experiment:main"
-ml-xor-mlp = "ml_scratch.pure.mlp.experiment:main"
-ml-linear-regression = "ml_scratch.pure.linear_regression.experiment:main"
-ml-logistic-regression = "ml_scratch.pure.logistic_regression.experiment:main"
-ml-decision-tree = "ml_scratch.pure.decision_tree.experiment:main"
-ml-pca-kmeans = "ml_scratch.pure.pca_kmeans.experiment:main"
-ml-backpropagation = "ml_scratch.pure.backpropagation.experiment:main"
-ml-softmax-mnist = "ml_scratch.pure.softmax_mnist.experiment:main"
-ml-mlp-mnist = "ml_scratch.pure.mlp_mnist.experiment:main"
-
 ml-numpy-perceptron = "ml_scratch.numpy.perceptron.experiment:main"
 ml-numpy-mlp = "ml_scratch.numpy.mlp.experiment:main"
 ml-numpy-linear-regression = "ml_scratch.numpy.linear_regression.experiment:main"
@@ -66,7 +55,6 @@ ml-triton-mlp-mnist = "ml_scratch.triton.mlp_mnist.experiment:main"
 [tool.setuptools]
 packages = [
   "ml_scratch",
-  "ml_scratch.pure",
   "ml_scratch.numpy",
   "ml_scratch.pytorch",
   "ml_scratch.triton",
@@ -90,20 +78,10 @@ packages = [
   "ml_scratch.numpy.backpropagation",
   "ml_scratch.numpy.softmax_mnist",
   "ml_scratch.numpy.mlp_mnist",
-  "ml_scratch.pure.perceptron",
-  "ml_scratch.pure.mlp",
-  "ml_scratch.pure.linear_regression",
-  "ml_scratch.pure.logistic_regression",
-  "ml_scratch.pure.pca_kmeans",
-  "ml_scratch.pure.decision_tree",
-  "ml_scratch.pure.backpropagation",
-  "ml_scratch.pure.softmax_mnist",
-  "ml_scratch.pure.mlp_mnist",
 ]
 
 [tool.setuptools.package-dir]
 "ml_scratch" = "shared/python/ml_scratch"
-"ml_scratch.pure" = "shared/python/ml_scratch/pure"
 "ml_scratch.numpy" = "shared/python/ml_scratch/numpy"
 "ml_scratch.pytorch" = "shared/python/ml_scratch/pytorch"
 "ml_scratch.triton" = "shared/python/ml_scratch/triton"
@@ -127,15 +105,6 @@ packages = [
 "ml_scratch.numpy.backpropagation" = "topics/07_backpropagation/numpy"
 "ml_scratch.numpy.softmax_mnist" = "topics/08_softmax_mnist/numpy"
 "ml_scratch.numpy.mlp_mnist" = "topics/09_mlp_mnist/numpy"
-"ml_scratch.pure.perceptron" = "topics/01_perceptron_logic_gates/python"
-"ml_scratch.pure.mlp" = "topics/02_xor_mlp/python"
-"ml_scratch.pure.linear_regression" = "topics/03_linear_regression/python"
-"ml_scratch.pure.logistic_regression" = "topics/04_logistic_regression/python"
-"ml_scratch.pure.pca_kmeans" = "topics/05_pca_kmeans/python"
-"ml_scratch.pure.decision_tree" = "topics/06_decision_tree/python"
-"ml_scratch.pure.backpropagation" = "topics/07_backpropagation/python"
-"ml_scratch.pure.softmax_mnist" = "topics/08_softmax_mnist/python"
-"ml_scratch.pure.mlp_mnist" = "topics/09_mlp_mnist/python"
 
 [tool.pytest.ini_options]
 addopts = "-ra"

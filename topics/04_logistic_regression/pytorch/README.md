@@ -32,12 +32,11 @@ automatic = model.autograd_gradient(data, positive_class_weight=3.7)
 assert model.predict([1]) == 1
 ```
 
-Every fit starts from zero; shuffled mini-batches follow the scalar Python stream. Threshold
+Every fit starts from zero; shuffled mini-batches use the same seeded order as NumPy. Threshold
 selection uses validation F1, then closest to 0.5, then lowest threshold. Equality predicts class 1.
 Precision, recall, and F1 return zero for zero denominators. `predict_probabilities` accepts a
 feature matrix; `predict_probability` takes one sample.
 
 Autograd differentiates the weighted objective on parameter clones and leaves `.grad` fields
-untouched. Tests compare weighted manual gradients with autograd, central differences, and scalar
-Python, including a non-integer weight to detect accidental float32 rounding. The experiment uses
+untouched. Tests compare weighted manual gradients with autograd, central differences, and NumPy, including a non-integer weight to detect accidental float32 rounding. The experiment uses
 fixed training/validation/test splits, tunes the threshold only on validation, and reports test F1.

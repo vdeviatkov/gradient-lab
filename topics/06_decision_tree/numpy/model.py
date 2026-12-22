@@ -2,10 +2,10 @@
 
 import math
 
-from ml_scratch.pure.decision_tree import DecisionTreeConfig
-
 import numpy as np
 from ml_scratch.numpy.validation import matrix, vector
+
+from .config import DecisionTreeConfig
 
 
 def _gini(counts):
@@ -177,7 +177,7 @@ class DecisionTreeClassifier:
             node = np.where(internal, child, node)
 
     def predict(self, features):
-        """Predict one feature vector, matching the scalar API."""
+        """Predict one feature vector, matching the shared API."""
         self._require_fitted()
         row = vector(features, self.feature_count)
         return int(self.prediction[self._route(row[None, :])[0][0]])

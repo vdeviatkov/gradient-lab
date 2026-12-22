@@ -10,9 +10,9 @@ torch = pytest.importorskip("torch")
 if not torch.cuda.is_available() and os.environ.get("TRITON_INTERPRET") != "1":
     pytest.skip("needs a CUDA device or TRITON_INTERPRET=1", allow_module_level=True)
 
-from ml_scratch.pure.mlp_mnist import ClassificationNetwork as ScalarNetwork
-from ml_scratch.pure.mlp_mnist.experiment import run_experiment as scalar_experiment
-from ml_scratch.pure.softmax_mnist.experiment import sparse_mnist
+from ml_scratch.numpy.mlp_mnist import ClassificationNetwork as NumpyNetwork
+from ml_scratch.numpy.mlp_mnist.experiment import run_experiment as numpy_experiment
+from ml_scratch.numpy.softmax_mnist.model import byte_images as numpy_images
 from ml_scratch.triton.mlp_mnist import (
     Activation,
     ClassificationNetwork,
@@ -24,7 +24,7 @@ from ml_scratch.triton.mlp_mnist import (
 from ml_scratch.triton.mlp_mnist import model as triton_model
 from ml_scratch.triton.mlp_mnist.experiment import run_experiment
 
-from ml_scratch.pure.mnist import FILES, mnist_directory
+from ml_scratch.mnist import FILES, mnist_directory
 
 HAS_MNIST = all((mnist_directory() / name).is_file() for name in FILES)
 FULL_RUN = os.environ.get("TRITON_INTERPRET") != "1"  # The interpreter is far too slow for it.
@@ -61,21 +61,21 @@ def byte_problem(count=150, width=23, classes=4, seed=2):
 
 
 @pytest.mark.parametrize("layers", ARCHITECTURES.values(), ids=ARCHITECTURES.keys())
-def test_kernels_match_the_scalar_network(layers):
+def test_kernels_match_the_numpy_network(layers):
     classes = layers[-1].output_size
     images, labels = byte_problem(classes=classes)
-    data, sparse = byte_images(images, labels, 23), sparse_mnist(images, labels, 23)
-    network, scalar = ClassificationNetwork(layers, SOFTMAX, 6), ScalarNetwork(layers, SOFTMAX, 6)
-    close(network.parameters(), scalar.parameters())
-    close(network.gradient(data), scalar.gradient(sparse), rtol=1e-12, atol=1e-16)
+    data, numpy_data = byte_images(images, labels, 23), numpy_images(images, labels, 23)
+    network, numpy = ClassificationNetwork(layers, SOFTMAX, 6), NumpyNetwork(layers, SOFTMAX, 6)
+    close(network.parameters(), numpy.parameters())
+    close(network.gradient(data), numpy.gradient(numpy_data), rtol=1e-12, atol=1e-16)
     # 150 rows in batches of 16 end with a partial batch of 6.
     config = NetworkTrainingConfig(learning_rate=0.5, max_epochs=3, batch_size=16, seed=7)
-    result, reference = network.fit(data, config), scalar.fit(sparse, config)
+    result, reference = network.fit(data, config), numpy.fit(numpy_data, config)
     close(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-12)
-    close(network.parameters(), scalar.parameters(), rtol=1e-11, atol=1e-14)
-    assert network.predictions(data).tolist() == scalar.predictions(sparse)
-    assert network.confusion_matrix(data).tolist() == scalar.confusion_matrix(sparse)
-    assert network.accuracy(data) == scalar.accuracy(sparse)
+    close(network.parameters(), numpy.parameters(), rtol=1e-11, atol=1e-14)
+    assert network.predictions(data).tolist() == numpy.predictions(numpy_data).tolist()
+    assert network.confusion_matrix(data).tolist() == numpy.confusion_matrix(numpy_data).tolist()
+    assert network.accuracy(data) == numpy.accuracy(numpy_data)
 
 
 def test_byte_and_float_inputs_chunks_and_bit_reproducibility(monkeypatch):
@@ -99,7 +99,7 @@ def test_byte_and_float_inputs_chunks_and_bit_reproducibility(monkeypatch):
     assert torch.equal(first.predictions(data), whole[1])
 
 
-def test_checkpoints_are_shared_with_the_scalar_network(tmp_path):
+def test_checkpoints_are_shared_with_the_numpy_network(tmp_path):
     images, labels = byte_problem(count=40)
     data = byte_images(images, labels, 23)
     network = ClassificationNetwork(ARCHITECTURES["tanh then sigmoid"], SOFTMAX, 8)
@@ -109,7 +109,7 @@ def test_checkpoints_are_shared_with_the_scalar_network(tmp_path):
     restored = ClassificationNetwork.load(path)
     assert type(restored) is ClassificationNetwork
     assert torch.equal(restored.parameters(), network.parameters())
-    assert ScalarNetwork.load(path).parameters() == network.parameters().tolist()
+    assert NumpyNetwork.load(path).parameters().tolist() == network.parameters().tolist()
 
 
 def test_divergence_and_invalid_input():
@@ -130,7 +130,7 @@ def test_divergence_and_invalid_input():
 
 
 @pytest.mark.skipif(not HAS_MNIST, reason="MNIST is not downloaded; see scripts/download_mnist.sh")
-def test_real_mnist_subset_matches_the_scalar_protocol(tmp_path):
+def test_real_mnist_subset_matches_the_numpy_protocol(tmp_path):
     options = {
         "max_samples": 600,
         "search_epochs": 1,
@@ -140,7 +140,7 @@ def test_real_mnist_subset_matches_the_scalar_protocol(tmp_path):
         "check": False,
     }
     result = run_experiment(checkpoint=tmp_path / "triton.checkpoint", **options)
-    reference = scalar_experiment(checkpoint=tmp_path / "scalar.checkpoint", **options)
+    reference = numpy_experiment(checkpoint=tmp_path / "numpy.checkpoint", **options)
     for ours, theirs in zip(result.candidates, reference.candidates, strict=True):
         assert ours.validation_accuracy == theirs.validation_accuracy
         assert ours.final_loss == pytest.approx(theirs.final_loss, rel=1e-11)

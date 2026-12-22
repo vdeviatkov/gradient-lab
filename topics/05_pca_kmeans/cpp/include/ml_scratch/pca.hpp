@@ -18,11 +18,12 @@ struct SymmetricEigenDecomposition {
 // Unbiased sample covariance, normalized by (sample_count - 1).
 [[nodiscard]] FeatureMatrix covariance_matrix(const FeatureMatrix& data);
 
-// Cyclic Jacobi rotations for a real symmetric matrix. Eigenvector signs are normalized so that
+// Eigenpairs of a real symmetric matrix from LAPACK's dsyevd, the routine the Python backends
+// reach through numpy.linalg.eigh and torch.linalg.eigh. Eigenpairs are sorted by descending
+// eigenvalue (LAPACK's ascending index breaks ties), and eigenvector signs are normalized so that
 // each vector's largest-magnitude entry is positive, which makes results comparable across runs.
-[[nodiscard]] SymmetricEigenDecomposition jacobi_eigen_decomposition(const FeatureMatrix& matrix,
-                                                                     std::size_t max_sweeps = 100,
-                                                                     double tolerance = 1e-12);
+[[nodiscard]] SymmetricEigenDecomposition
+symmetric_eigen_decomposition(const FeatureMatrix& matrix);
 
 class PrincipalComponentAnalysis {
   public:

@@ -56,7 +56,7 @@ def _activate(z, ACTIVATION: tl.constexpr):
 
 @triton.jit
 def _slope(a, ACTIVATION: tl.constexpr):
-    """g'(z) written through a = g(z), as the scalar network does."""
+    """g'(z) written through a = g(z)."""
     if ACTIVATION == SIGMOID:
         return a * (1.0 - a)
     elif ACTIVATION == TANH:

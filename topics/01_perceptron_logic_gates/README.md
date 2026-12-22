@@ -2,15 +2,15 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
 
-This experiment trains the dependency-free perceptron on the complete AND and OR truth tables and
+This experiment trains the perceptron on the complete AND and OR truth tables and
 checks every prediction. It then uses the same training process on XOR to demonstrate the expected
 non-convergence of a single linear decision boundary.
 
 After [setup](../../docs/getting-started.md), run
-`python -m ml_scratch.pure.perceptron.experiment`. The model and experiment are owned by the
-[Python implementation](python/README.md).
+`python -m ml_scratch.numpy.perceptron.experiment`. The model and experiment are owned by the
+[NumPy implementation](numpy/README.md).
 
 The C++ version uses the same seed, learning rate, truth-table order, epoch budget, and stopping
 rule. Build it from the repository root and run:
@@ -25,7 +25,7 @@ documented linear-separability failure rather than a successful training claim.
 ## NumPy reproduction
 
 Measured on 2026-10-20 with CPython 3.14.7 and NumPy 2.5.4 on macOS 26.3.1 (arm64).
-Command: `python -m ml_scratch.numpy.perceptron.experiment` after installing `.[numpy]`.
+Command: `python -m ml_scratch.numpy.perceptron.experiment`.
 Reported quantities are measured losses, predictions, and iteration counts from the current run;
 no runtime comparison is claimed. See the [NumPy implementation](numpy/README.md) for conventions.
 

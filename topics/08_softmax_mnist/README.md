@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
 
 This is the first milestone that uses a real dataset. It measures how far a purely linear model
 gets on MNIST, and reads the confusion matrix to see where it stops.
@@ -50,8 +50,7 @@ cmake --build build
 ./build/cpp_softmax_mnist
 
 # Python backends (after installing the checkout)
-python -m ml_scratch.pure.softmax_mnist.experiment      # about four minutes
-python -m ml_scratch.numpy.softmax_mnist.experiment     # needs .[numpy]
+python -m ml_scratch.numpy.softmax_mnist.experiment
 python -m ml_scratch.pytorch.softmax_mnist.experiment   # needs .[pytorch]
 python -m ml_scratch.triton.softmax_mnist.experiment    # Linux + CUDA, needs .[triton]
 ```
@@ -120,16 +119,16 @@ Two further observations from the run itself:
   way to represent relationships between pixels or any invariance to position and stroke width.
   That ceiling is the argument for the MLP and CNN milestones that follow.
 
-## Python, NumPy, PyTorch, and Triton reproduction
+## NumPy, PyTorch, and Triton reproduction
 
 Measured on 2026-10-28, seed `20260911`, with the experiment commands listed under
 [Running it](#running-it):
-- **Pure Python, NumPy, and PyTorch:** CPython 3.14.7, NumPy 2.5.4, and PyTorch 2.14.1 (CPU
+- **NumPy and PyTorch:** CPython 3.14.7, NumPy 2.5.4, and PyTorch 2.14.1 (CPU
   float64) on macOS 26.3.1 (arm64).
 - **Triton:** an NVIDIA GeForce RTX 5080 (driver 615.71.09) under Ubuntu 24.04 with CPython
   3.12.3, PyTorch 2.11.0+cu128, and Triton 3.6.0, in float64.
 
-All four runs met every criterion listed above. They printed **identical output** apart from
+All three runs met every criterion listed above. They printed **identical output** apart from
 wall-clock time: the same search table, every per-epoch loss, every metric, and the full confusion
 matrix. They share the pixel scaling (`byte / 255.0`), zero initialization, and the shuffle stream.
 The shuffle stream is a local `random.Random(20260911)`, not C++'s `std::shuffle`, whose
@@ -166,9 +165,8 @@ epoch 30, with small upticks at epochs 15, 23, 27, and 29: even at learning rate
 constant-step SGD does not settle monotonically. Each rise is 0.0004–0.0012, and the loss still
 ends at its lowest point. The C++ run at 0.50 instead rose a net 0.0027 from epoch 20 to 30.
 
-Wall-clock training time for the 30-epoch run was 174.0 s for pure Python, 2.67 s for NumPy,
+Wall-clock training time for the 30-epoch run was 2.67 s for NumPy,
 6.15 s for PyTorch on the CPU, and 9.55 s for Triton on the GPU. These are recorded as measured,
-not as a benchmark. The backends ran on different machines; the pure-Python model exploits
-sparsity; and the Triton model launches two small float64 kernels per 64-image batch on a
+not as a benchmark. The backends ran on different machines. The Triton model launches two small float64 kernels per 64-image batch on a
 consumer GPU whose float64 rate is a fraction of its float32 rate. See each backend's README for
 how it works.

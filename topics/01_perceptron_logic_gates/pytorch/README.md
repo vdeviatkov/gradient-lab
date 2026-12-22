@@ -18,17 +18,17 @@ return types, configuration reuse, and numerical-comparison limits.
 
 The model evaluates tensor dot products and updates all feature weights together. Online updates
 remain sequential: a later sample sees earlier updates from the same epoch. The step activation
-predicts 1 at zero. Local Python random generators preserve the scalar initialization and shuffle
+predicts 1 at zero. Local Python random generators preserve the NumPy initialization and shuffle
 order without modifying the global Python or Torch random state. `fit` continues current weights.
 
 ```python
 from ml_scratch.pytorch.perceptron import Perceptron
-from ml_scratch.pure.datasets import logic_gate_dataset
+from ml_scratch.datasets import logic_gate_dataset
 
 model = Perceptron(2, seed=7)
 result = model.fit(logic_gate_dataset("and"))
 assert result.converged
 ```
 
-Tests cover scalar-equivalent histories, hand-computed updates, batch prediction, expected XOR
+Tests cover NumPy-equivalent histories, hand-computed updates, batch prediction, expected XOR
 non-convergence, invalid data, and random-state isolation.

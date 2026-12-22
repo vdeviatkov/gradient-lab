@@ -1,6 +1,6 @@
-"""Run the scalar MLP-versus-softmax MNIST protocol with the Triton network and softmax model."""
+"""Run the shared MLP-versus-softmax MNIST protocol with the Triton network and softmax model."""
 
-from ml_scratch.pure.mlp_mnist import experiment as protocol
+from ml_scratch.numpy.mlp_mnist import protocol
 from ml_scratch.triton.softmax_mnist.model import SoftmaxRegression, byte_images
 
 from .model import ClassificationNetwork

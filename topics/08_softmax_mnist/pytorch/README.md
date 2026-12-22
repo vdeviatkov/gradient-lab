@@ -27,8 +27,7 @@ max-shifted cross-entropy plus the L2 penalty and calls `torch.autograd.grad`. I
 manual gradient, and it never mutates the model or populates `.grad`. Tests require the two to
 agree within `rtol=1e-12`, with and without L2.
 
-The configuration, result types, and shuffle stream are the scalar ones, so a run follows the
-scalar and NumPy trajectories. On full MNIST it printed the scalar output exactly, apart from
+The configuration, result types, and shuffle stream are shared with NumPy. On full MNIST it printed the NumPy output exactly, apart from
 wall-clock time. `predict` and `accuracy` return Python numbers. Probabilities, predictions,
 gradients, parameters, and confusion matrices return tensors.
 

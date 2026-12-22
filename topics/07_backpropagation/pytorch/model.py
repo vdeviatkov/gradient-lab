@@ -4,8 +4,8 @@ import math
 import random
 
 import torch
-from ml_scratch.pure.backpropagation.checkpoint import load_checkpoint, save_checkpoint
-from ml_scratch.pure.backpropagation.model import (
+from ml_scratch.numpy.backpropagation.checkpoint import load_checkpoint, save_checkpoint
+from ml_scratch.numpy.backpropagation.config import (
     Activation,
     Loss,
     NetworkTrainingConfig,
@@ -47,7 +47,7 @@ def softmax(logits):
 class FeedForwardNetwork:
     """Dense layers Z = A W^T + b over a batch of rows, with hand-derived batched gradients.
 
-    All parameters live in one flat float64 tensor in the scalar layout. Each layer's weight
+    All parameters live in one flat float64 tensor in the shared layout. Each layer's weight
     matrix (out, in) and bias vector are views into it, so the gradient check perturbs the very
     storage the forward pass reads.
     """
@@ -99,7 +99,7 @@ class FeedForwardNetwork:
         self._flat.copy_(values)  # In place, so the layer views stay attached.
 
     def save(self, path):
-        """Write a text checkpoint in the C++ format, shared with the scalar model."""
+        """Write a text checkpoint in the C++ format."""
         save_checkpoint(path, self.layers, self.loss_function, self._flat.tolist())
 
     @classmethod
@@ -147,7 +147,7 @@ class FeedForwardNetwork:
         return outputs
 
     def predict_class(self, features):
-        # Ties resolve to the lowest index, matching the scalar model.
+        # Ties resolve to the lowest index.
         return int(torch.argmax(self.forward(features)))
 
     def _sample_losses(self, outputs, targets):
@@ -223,7 +223,7 @@ class FeedForwardNetwork:
 
     @torch.no_grad()
     def fit(self, dataset, config=None):
-        """Mini-batch gradient descent with the scalar model's local random.Random shuffle."""
+        """Mini-batch gradient descent with a local seeded shuffle."""
         config = config or NetworkTrainingConfig()
         x, y = self._validate(dataset)
         n = len(x)

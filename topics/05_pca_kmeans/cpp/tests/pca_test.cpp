@@ -50,7 +50,7 @@ void test_covariance_matrix() {
 
 void test_eigen_decomposition() {
     const ml_scratch::FeatureMatrix matrix{{2.0, 1.0}, {1.0, 2.0}};
-    const auto decomposition = ml_scratch::jacobi_eigen_decomposition(matrix);
+    const auto decomposition = ml_scratch::symmetric_eigen_decomposition(matrix);
 
     require(decomposition.eigenvalues.size() == 2, "wrong eigenvalue count");
     require_near(decomposition.eigenvalues[0], 3.0, 1e-12, "incorrect leading eigenvalue");
@@ -89,7 +89,7 @@ void test_eigen_decomposition() {
 
 void test_eigen_decomposition_of_a_diagonal_matrix() {
     const ml_scratch::FeatureMatrix matrix{{1.0, 0.0, 0.0}, {0.0, 5.0, 0.0}, {0.0, 0.0, 3.0}};
-    const auto decomposition = ml_scratch::jacobi_eigen_decomposition(matrix);
+    const auto decomposition = ml_scratch::symmetric_eigen_decomposition(matrix);
 
     require_near(decomposition.eigenvalues[0], 5.0, 1e-12, "diagonal matrix was not sorted");
     require_near(decomposition.eigenvalues[1], 3.0, 1e-12, "diagonal matrix was not sorted");
@@ -194,11 +194,13 @@ void test_input_validation() {
         },
         "a non-finite feature was accepted");
     require_invalid_argument(
-        [] { static_cast<void>(ml_scratch::jacobi_eigen_decomposition({{1.0, 2.0}, {3.0, 4.0}})); },
+        [] {
+            static_cast<void>(ml_scratch::symmetric_eigen_decomposition({{1.0, 2.0}, {3.0, 4.0}}));
+        },
         "an asymmetric matrix was accepted");
     require_invalid_argument(
-        [] { static_cast<void>(ml_scratch::jacobi_eigen_decomposition({{1.0, 0.0}}, 0)); },
-        "a zero sweep budget was accepted");
+        [] { static_cast<void>(ml_scratch::symmetric_eigen_decomposition({{1.0, 0.0}})); },
+        "a non-square matrix was accepted");
 
     ml_scratch::PrincipalComponentAnalysis model{3};
     require_invalid_argument([&] { model.fit(collinear_data); },

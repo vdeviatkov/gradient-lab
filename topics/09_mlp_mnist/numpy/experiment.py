@@ -1,8 +1,8 @@
-"""Run the scalar MLP-versus-softmax MNIST protocol with the NumPy network and softmax model."""
+"""Run the shared MLP-versus-softmax MNIST protocol with the NumPy network and softmax model."""
 
 from ml_scratch.numpy.softmax_mnist.model import SoftmaxRegression, byte_images
-from ml_scratch.pure.mlp_mnist import experiment as protocol
 
+from . import protocol
 from .model import ClassificationNetwork
 
 

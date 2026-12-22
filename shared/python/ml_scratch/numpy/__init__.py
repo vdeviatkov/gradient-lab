@@ -1,1 +1,1 @@
-"""NumPy implementations; install the optional numpy extra before importing a model."""
+"""From-scratch models using NumPy arrays."""

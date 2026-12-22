@@ -2,7 +2,7 @@
 
 import argparse
 
-from ml_scratch.pure.pca_kmeans.experiment import (
+from ml_scratch.numpy.pca_kmeans.protocol import (
     SEED,
     ClusteringReport,
     ExperimentResult,

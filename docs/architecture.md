@@ -14,16 +14,12 @@ topics/<number>_<topic>/
     include/ml_scratch/         # Public interfaces, if owned here
     utils/                      # Topic-specific evaluation, persistence, diagnostics
     tests/                      # Topic-specific CTest executables
-  python/                       # Present when the Python implementation exists
+  numpy/                        # Default Python implementation
     README.md
     __init__.py                 # Public API exports only
-    model.py                    # Canonical algorithm
-    experiment.py               # Experiment orchestration and installed CLI
-    tests/
-  numpy/                        # Present when the NumPy implementation exists
-    README.md
-    __init__.py                 # Public API exports only
-    model.py                    # Vectorized algorithm, preserving the idea being taught
+    model.py                    # Explicit algorithm using array operations
+    config.py                   # Shared settings and result types where needed
+    protocol.py                 # Shared data and experiment logic where needed
     experiment.py
     tests/
   pytorch/                      # Present when the PyTorch implementation exists
@@ -57,10 +53,9 @@ results/                        # Generated-output policy; measurements remain i
 
 The topic sequence is stable. Each C++ folder registers itself with the root build, and Python's
 explicit package map installs topic-local packages without mirroring source into another tree.
-Existing model include names, Python model imports, installed CLI names, and `build/cpp_*`
-executables are retained. The n-gram baseline now has its own `ml_scratch/char_ngram.hpp` header
-in topic 15 rather than being declared in the shared corpus header. Experiment module paths use `ml_scratch.pure.<model>.experiment` or
-`ml_scratch.numpy.<model>.experiment`, and PyTorch uses `ml_scratch.pytorch.<model>.experiment`.
+Experiment modules use `ml_scratch.<backend>.<model>.experiment`. The default Python backend
+is `numpy`. PyTorch and Triton reuse topic settings and protocols while implementing their own
+numerical kernels. Common datasets and random streams live in `shared/python/ml_scratch/`.
 See [NumPy conventions](implementations/numpy.md) and [PyTorch conventions](implementations/pytorch.md).
 
 ## Local artifacts

@@ -24,5 +24,5 @@ and calls `torch.autograd.grad`. It never calls the manual backward pass, and it
 parameters and `.grad` untouched. Tests require agreement within `rtol=1e-12` for every
 architecture they use.
 
-On full MNIST this backend printed the scalar output exactly, apart from wall-clock time.
+On full MNIST this backend printed the NumPy output exactly, apart from wall-clock time.
 [Tests](tests/test_torch_mlp_mnist.py) mirror the NumPy suite and add the autograd oracle.

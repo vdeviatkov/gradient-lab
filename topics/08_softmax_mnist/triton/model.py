@@ -6,7 +6,11 @@ import random
 from dataclasses import dataclass
 
 import torch
-from ml_scratch.pure.softmax_mnist.model import SoftmaxTrainingConfig, SoftmaxTrainingResult
+from ml_scratch.numpy.softmax_mnist.config import (
+    SoftmaxTrainingConfig,
+    SoftmaxTrainingResult,
+    validate_non_negative,
+)
 
 import triton
 
@@ -66,13 +70,8 @@ def byte_images(images, labels, feature_count, device=None):
     )
 
 
-def _non_negative(value, name):
-    if not math.isfinite(value) or value < 0:
-        raise ValueError(f"{name} must be finite and non-negative")
-
-
 class SoftmaxRegression:
-    """The scalar model's API with parameters in one flat float64 device tensor."""
+    """Softmax regression with parameters in one flat float64 device tensor."""
 
     def __init__(self, feature_count, class_count, device=None):
         for value, name, low in (
@@ -200,7 +199,7 @@ class SoftmaxRegression:
 
     def cross_entropy(self, dataset, l2_regularization=0.0):
         """Mean per-row loss from the kernel, plus (l2 / 2) ||W||^2."""
-        _non_negative(l2_regularization, "l2_regularization")
+        validate_non_negative(l2_regularization, "l2_regularization")
         data = self._prepare(dataset)
         total = sum(float(self._forward(data, rows)[1].sum()) for rows in self._all_rows(data))
         penalty = 0.5 * l2_regularization * float((self.weights * self.weights).sum())
@@ -222,7 +221,7 @@ class SoftmaxRegression:
 
     def gradient(self, dataset, l2_regularization=0.0):
         """Gradient of the mean objective from the same kernels, with the update switched off."""
-        _non_negative(l2_regularization, "l2_regularization")
+        validate_non_negative(l2_regularization, "l2_regularization")
         data = self._prepare(dataset)
         rows = torch.arange(len(data), dtype=torch.int64, device=self.device)
         delta = self._forward(data, rows)[0]
@@ -230,7 +229,7 @@ class SoftmaxRegression:
         return torch.cat((grad_w.reshape(-1), grad_b)).cpu()
 
     def fit(self, dataset, config=None):
-        """Mini-batch SGD; the scalar shuffle stream's order is uploaded once per epoch."""
+        """Mini-batch SGD; the shared shuffle stream's order is uploaded once per epoch."""
         config = config or SoftmaxTrainingConfig()
         data = self._prepare(dataset)
         n = len(data)

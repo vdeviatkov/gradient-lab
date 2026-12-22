@@ -2,15 +2,15 @@
 
 import random
 
-from ml_scratch.pure.pca_kmeans.kmeans import (
+import numpy as np
+from ml_scratch.numpy.validation import matrix, positive_integer, vector
+
+from .config import (
     KMeansConfig,
     KMeansInitialization,
     KMeansRestartSummary,
     KMeansTrainingResult,
 )
-
-import numpy as np
-from ml_scratch.numpy.validation import matrix, positive_integer, vector
 
 
 def cluster_purity(assignments, true_labels):

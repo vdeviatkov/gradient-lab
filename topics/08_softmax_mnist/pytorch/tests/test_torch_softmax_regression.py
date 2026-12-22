@@ -4,14 +4,14 @@ from dataclasses import astuple
 
 import pytest
 import torch
-from ml_scratch.pure.softmax_mnist import SoftmaxRegression as ScalarModel
-from ml_scratch.pure.softmax_mnist.experiment import run_experiment as scalar_experiment
-from ml_scratch.pure.softmax_mnist.experiment import sparse_mnist
+from ml_scratch.numpy.softmax_mnist import SoftmaxRegression as NumpyModel
+from ml_scratch.numpy.softmax_mnist.experiment import run_experiment as numpy_experiment
+from ml_scratch.numpy.softmax_mnist.model import byte_images as numpy_images
 from ml_scratch.pytorch.softmax_mnist import SoftmaxRegression, SoftmaxTrainingConfig, byte_images
 from ml_scratch.pytorch.softmax_mnist import model as torch_model
 from ml_scratch.pytorch.softmax_mnist.experiment import run_experiment
 
-from ml_scratch.pure.mnist import FILES, load_mnist_directory, mnist_directory
+from ml_scratch.mnist import FILES, load_mnist_directory, mnist_directory
 
 
 def close(actual, expected, rtol=0.0, atol=0.0):
@@ -40,22 +40,22 @@ def byte_problem(count=150, width=23, classes=4, seed=2):
 
 
 @pytest.mark.parametrize("l2", [0.0, 1e-3])
-def test_training_trajectory_and_evaluation_match_scalar(l2):
+def test_training_trajectory_and_evaluation_match_numpy(l2):
     images, labels = byte_problem()
     config = SoftmaxTrainingConfig(
         learning_rate=0.5, max_epochs=4, batch_size=16, seed=7, l2_regularization=l2
     )
-    model, scalar = SoftmaxRegression(23, 4), ScalarModel(23, 4)
-    data, sparse = byte_images(images, labels, 23), sparse_mnist(images, labels, 23)
-    result, reference = model.fit(data, config), scalar.fit(sparse, config)
+    model, numpy = SoftmaxRegression(23, 4), NumpyModel(23, 4)
+    data, numpy_data = byte_images(images, labels, 23), numpy_images(images, labels, 23)
+    result, reference = model.fit(data, config), numpy.fit(numpy_data, config)
     close(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-13)
-    close(model.parameters(), scalar.parameters(), rtol=1e-12, atol=1e-15)
-    close(model.gradient(data, l2), scalar.gradient(sparse, l2), atol=1e-15)
-    close(model.predictions(data), scalar.predictions(sparse))
-    close(model.confusion_matrix(data), scalar.confusion_matrix(sparse))
-    assert model.accuracy(data) == scalar.accuracy(sparse)
+    close(model.parameters(), numpy.parameters(), rtol=1e-12, atol=1e-15)
+    close(model.gradient(data, l2), numpy.gradient(numpy_data, l2), atol=1e-15)
+    close(model.predictions(data), numpy.predictions(numpy_data))
+    close(model.confusion_matrix(data), numpy.confusion_matrix(numpy_data))
+    assert model.accuracy(data) == numpy.accuracy(numpy_data)
     row = data.features(0)
-    close(model.predict_probabilities(row), scalar.predict_probabilities(row), rtol=1e-13)
+    close(model.predict_probabilities(row), numpy.predict_probabilities(row), rtol=1e-13)
 
 
 def test_chunked_evaluation_matches_one_pass(monkeypatch):
@@ -107,11 +107,11 @@ def test_divergence_and_invalid_inputs():
 
 
 @pytest.mark.skipif(not HAS_MNIST, reason="MNIST is not downloaded; see scripts/download_mnist.sh")
-def test_protocol_on_an_mnist_subset_matches_scalar():
+def test_protocol_on_an_mnist_subset_matches_numpy():
     options = dict(
         max_samples=2000, sweep_epochs=1, final_epochs=2, validation_size=400, check=False
     )
-    result, reference = run_experiment(**options), scalar_experiment(**options)
+    result, reference = run_experiment(**options), numpy_experiment(**options)
     assert astuple(result.selected) == pytest.approx(astuple(reference.selected))
     close(result.loss_per_epoch, reference.loss_per_epoch, rtol=1e-12)
     assert result.confusion == reference.confusion
@@ -122,7 +122,7 @@ def test_protocol_on_an_mnist_subset_matches_scalar():
 def test_full_mnist_experiment_meets_the_criteria():
     result = run_experiment()  # Raises unless every recorded criterion holds.
     assert result.split_sizes == (54000, 6000, 10000) and result.parameter_count == 7850
-    # Recorded scalar-Python values; the shuffle stream is shared, so these are reproduced.
+    # Recorded reference values; the shuffle stream is shared, so these are reproduced.
     assert (result.selected.learning_rate, result.selected.l2_regularization) == (0.1, 0.0)
     assert round(result.test.accuracy, 4) == 0.9231 and round(result.test.macro_f1, 4) == 0.9220
     assert result.most_frequent_confusion == (9, 4, 40)

@@ -2,16 +2,15 @@
 
 import argparse
 
-from ml_scratch.pure.pca_kmeans.experiment import (
+from .kmeans import KMeans, KMeansConfig, KMeansInitialization, cluster_purity
+from .model import PrincipalComponentAnalysis
+from .protocol import (
     SEED,
     ClusteringReport,
     ExperimentResult,
     build_dataset,
     select_cluster_count,
 )
-
-from .kmeans import KMeans, KMeansConfig, KMeansInitialization, cluster_purity
-from .model import PrincipalComponentAnalysis
 
 
 def run_experiment(seed=SEED):

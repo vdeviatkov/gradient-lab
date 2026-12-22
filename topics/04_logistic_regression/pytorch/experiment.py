@@ -2,7 +2,7 @@
 
 import argparse
 
-from ml_scratch.pure.logistic_regression.experiment import (
+from ml_scratch.numpy.logistic_regression.protocol import (
     CANDIDATE_THRESHOLDS,
     SEED,
     TEST_DATA,

@@ -5,7 +5,7 @@ from statistics import median
 
 import torch
 
-from ml_scratch.pure.datasets import logic_gate_dataset
+from ml_scratch.datasets import logic_gate_dataset
 
 from .model import XorMlp
 

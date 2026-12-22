@@ -2,7 +2,7 @@
 
 import argparse
 
-from ml_scratch.pure.linear_regression.experiment import (
+from ml_scratch.numpy.linear_regression.protocol import (
     SEED,
     TEST,
     TRAIN,

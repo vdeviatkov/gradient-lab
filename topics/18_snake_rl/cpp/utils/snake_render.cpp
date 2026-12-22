@@ -1,4 +1,5 @@
 #include "ml_scratch/snake.hpp"
+#include <algorithm>
 #include <string>
 
 namespace ml_scratch {

@@ -1,13 +1,12 @@
 """NumPy batched backpropagation for dense networks, verified by numerical gradient checks."""
 
-from ml_scratch.pure.backpropagation.model import (
+from .config import (
     Activation,
     DenseLayer,
     Loss,
     NetworkTrainingConfig,
     NetworkTrainingResult,
 )
-
 from .gradient_check import (
     GradientCheckResult,
     check_gradient,

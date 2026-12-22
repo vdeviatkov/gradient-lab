@@ -1,9 +1,9 @@
 # Two-layer MLP mathematics for XOR
 
-[Topic and experiment](README.md) · [C++](cpp/README.md) · [Python](python/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
 
 A single affine boundary cannot represent XOR. The fix is a hidden nonlinear layer, implemented
-identically in pure Python and C++ with $h$ units. For input $x = (x_1, x_2)$, the forward pass is
+identically in NumPy, PyTorch, and C++ with $h$ units. For input $x = (x_1, x_2)$, the forward pass is
 
 $$
 z_j = W^{(1)}_j x + b^{(1)}_j, \qquad
@@ -57,17 +57,10 @@ $$
 and $\tanh$ is strictly increasing, as is $\sigma$. Their composition with a scalar multiply is
 therefore monotone in the single linear score $a \cdot x + b$, so the set $\{x : p \ge 1/2\}$ is a
 half-plane — the same hypothesis class the perceptron had, reached by a longer route. XOR is not
-in it. The pure-Python experiment measures the consequence: over fifty seeds a one-unit network
-never separates XOR, and most of its failures stop at three of the four rows, the perceptron's
-own ceiling.
+in it. In the NumPy sweep over seeds 0–9, one unit never solved XOR.
 
-Two hidden units suffice in principle, since two half-planes can be combined into the XOR region,
-but full-batch descent reaches that solution from only some initializations. The failures all
-settle at the same place: a loss of $(\ln 2)/2$, with two rows predicted confidently and the other
-two left at probability $0.5000$ to four decimals. It is a plateau rather than an exact stationary
-point — the measured gradient norm there is about $2.4\times10^{-4}$ — but it is flat enough that
-ten thousand epochs do not leave it, and the two undecided rows contribute $\ln 2$ each, which is
-where the loss comes from. Four units reach the solution from every seed tried.
+Two hidden units suffice because two half-planes can define the XOR region. Initialization
+still matters. Two units solved nine of the ten trials, while four units solved all ten.
 
 ## Checking the derivation
 

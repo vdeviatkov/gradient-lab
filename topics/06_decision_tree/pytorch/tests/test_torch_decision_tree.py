@@ -3,10 +3,10 @@ import random
 
 import pytest
 import torch
-from ml_scratch.pure.decision_tree import DecisionTreeClassifier as ScalarTree
-from ml_scratch.pure.decision_tree import entropy_impurity as scalar_entropy
-from ml_scratch.pure.decision_tree import gini_impurity as scalar_gini
-from ml_scratch.pure.decision_tree.experiment import build_dataset
+from ml_scratch.numpy.decision_tree import DecisionTreeClassifier as NumpyTree
+from ml_scratch.numpy.decision_tree import entropy_impurity as numpy_entropy
+from ml_scratch.numpy.decision_tree import gini_impurity as numpy_gini
+from ml_scratch.numpy.decision_tree.protocol import build_dataset
 from ml_scratch.pytorch.decision_tree import (
     DecisionTreeClassifier,
     DecisionTreeConfig,
@@ -14,17 +14,6 @@ from ml_scratch.pytorch.decision_tree import (
     gini_impurity,
 )
 from ml_scratch.pytorch.decision_tree.experiment import run_experiment
-
-
-def scalar_preorder(tree):
-    stack, nodes = [tree.root], []
-    while stack:
-        node = stack.pop()
-        split = None if node.leaf else (node.feature, node.threshold)
-        nodes.append((node.class_counts, split))
-        if not node.leaf:
-            stack.extend((node.right, node.left))
-    return nodes
 
 
 def array_preorder(tree):
@@ -45,14 +34,14 @@ def random_problem(seed, rows=60, width=3, classes=3):
 
 
 @pytest.mark.parametrize(
-    "impurity,scalar,balanced",
-    [(gini_impurity, scalar_gini, 0.5), (entropy_impurity, scalar_entropy, 1)],
+    "impurity,numpy,balanced",
+    [(gini_impurity, numpy_gini, 0.5), (entropy_impurity, numpy_entropy, 1)],
 )
-def test_batched_impurity_matches_scalar(impurity, scalar, balanced):
+def test_batched_impurity_matches_numpy(impurity, numpy, balanced):
     assert impurity([2, 2]) == pytest.approx(balanced)
     assert impurity([0, 4]) == 0
     batch = [[3, 0, 1], [1, 1, 1], [0, 0, 5], [7, 2, 4]]
-    expected = torch.tensor([scalar(c) for c in batch], dtype=torch.float64)
+    expected = torch.tensor([numpy(c) for c in batch], dtype=torch.float64)
     torch.testing.assert_close(impurity(batch), expected, atol=1e-15, rtol=0)
     assert impurity(torch.tensor(batch)).dtype == torch.float64
     for counts in ([], [0, 0], [-1, 2], [1.5, 2], [[1, 1], [0, 0]]):
@@ -101,7 +90,7 @@ def test_stopping_rules(config):
 @pytest.mark.parametrize("criterion", ["gini", "entropy"])
 def test_vectorized_sweep_matches_independent_brute_force(criterion):
     x, y = random_problem(41, rows=30, width=2)
-    impurity = scalar_gini if criterion == "gini" else scalar_entropy
+    impurity = numpy_gini if criterion == "gini" else numpy_entropy
     parent = impurity([y.count(c) for c in range(3)])
     candidates = []
     for j in range(2):
@@ -128,24 +117,24 @@ def test_vectorized_sweep_matches_independent_brute_force(criterion):
         DecisionTreeConfig(min_samples_split=6, min_impurity_decrease=0.01),
     ],
 )
-def test_whole_tree_and_pruning_match_scalar(seed, config):
+def test_whole_tree_and_pruning_match_numpy(seed, config):
     x, y = random_problem(seed)
     validation_x, validation_y = random_problem(seed + 100, rows=30)
     tree = DecisionTreeClassifier(3).fit(x, y, config)
-    scalar = ScalarTree(3).fit(x, y, config)
-    assert array_preorder(tree) == scalar_preorder(scalar)
-    assert tree.prune(validation_x, validation_y) == scalar.prune(validation_x, validation_y)
-    assert array_preorder(tree) == scalar_preorder(scalar)
-    assert tree.accuracy(x, y) == scalar.accuracy(x, y)
-    assert tree.predict_many(x).tolist() == [scalar.predict(row) for row in x]
+    numpy = NumpyTree(3).fit(x, y, config)
+    assert array_preorder(tree) == array_preorder(numpy)
+    assert tree.prune(validation_x, validation_y) == numpy.prune(validation_x, validation_y)
+    assert array_preorder(tree) == array_preorder(numpy)
+    assert tree.accuracy(x, y) == numpy.accuracy(x, y)
+    assert tree.predict_many(x).tolist() == [numpy.predict(row) for row in x]
 
 
-def test_experiment_tree_matches_scalar_structure():
+def test_experiment_tree_matches_numpy_structure():
     data = build_dataset()
     tree = DecisionTreeClassifier().fit(data.train.features, data.train.labels)
-    scalar = ScalarTree().fit(data.train.features, data.train.labels)
-    assert array_preorder(tree) == scalar_preorder(scalar)
-    assert float(tree.impurity[0]) == pytest.approx(scalar.root.impurity, abs=1e-15)
+    numpy = NumpyTree().fit(data.train.features, data.train.labels)
+    assert array_preorder(tree) == array_preorder(numpy)
+    assert float(tree.impurity[0]) == pytest.approx(numpy.impurity[0], abs=1e-15)
 
 
 def test_extreme_and_adjacent_thresholds():

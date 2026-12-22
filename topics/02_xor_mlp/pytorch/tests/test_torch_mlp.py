@@ -1,23 +1,23 @@
 import pytest
 import torch
-from ml_scratch.pure.mlp import XorMlp as ScalarMlp
+from ml_scratch.numpy.mlp import XorMlp as NumpyMlp
 from ml_scratch.pytorch.mlp import MlpParameters, XorMlp
 from ml_scratch.pytorch.mlp.experiment import gradient_check, run_experiment
 
-from ml_scratch.pure.datasets import logic_gate_dataset
+from ml_scratch.datasets import logic_gate_dataset
 
 DATA = logic_gate_dataset("xor")
 NAMES = ("input_weights", "hidden_biases", "output_weights", "output_bias")
 
 
-def test_scalar_autograd_and_finite_difference_gradients():
-    model, scalar = XorMlp(seed=13), ScalarMlp(seed=13)
-    assert model.parameters == scalar.parameters
+def test_numpy_autograd_and_finite_difference_gradients():
+    model, numpy = XorMlp(seed=13), NumpyMlp(seed=13)
+    assert model.parameters == numpy.parameters
     snapshot = model.parameters
     manual, auto, reference = (
         model.gradient(DATA),
         model.autograd_gradient(DATA),
-        scalar.gradient(DATA),
+        numpy.gradient(DATA),
     )
     for name in NAMES:
         values = torch.as_tensor(getattr(manual, name), dtype=torch.float64)
@@ -42,15 +42,15 @@ def test_scalar_autograd_and_finite_difference_gradients():
     assert model.parameters == snapshot
 
 
-def test_updates_convergence_and_nonconvergence_match_scalar():
-    model, scalar = XorMlp(seed=7), ScalarMlp(seed=7)
-    result, reference = model.fit(DATA), scalar.fit(DATA)
+def test_updates_convergence_and_nonconvergence_match_numpy():
+    model, numpy = XorMlp(seed=7), NumpyMlp(seed=7)
+    result, reference = model.fit(DATA), numpy.fit(DATA)
     assert result.converged and model.accuracy(DATA) == 1
     assert result.epochs == reference.epochs
     for name in NAMES:
         torch.testing.assert_close(
             torch.as_tensor(getattr(model, name), dtype=torch.float64),
-            torch.as_tensor(getattr(scalar, name), dtype=torch.float64),
+            torch.as_tensor(getattr(numpy, name), dtype=torch.float64),
         )
     assert not XorMlp(hidden_units=1).fit(DATA, max_epochs=10).converged
 

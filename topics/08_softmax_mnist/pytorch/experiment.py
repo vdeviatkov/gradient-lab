@@ -1,6 +1,6 @@
-"""Run the scalar MNIST protocol (validation search, retraining, one test evaluation) on PyTorch."""
+"""Run the shared MNIST protocol (validation search, retraining, one test evaluation) on PyTorch."""
 
-from ml_scratch.pure.softmax_mnist import experiment as protocol
+from ml_scratch.numpy.softmax_mnist import protocol
 
 from .model import SoftmaxRegression, byte_images
 

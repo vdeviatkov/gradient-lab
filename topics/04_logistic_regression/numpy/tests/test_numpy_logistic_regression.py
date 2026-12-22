@@ -7,24 +7,15 @@ from ml_scratch.numpy.logistic_regression import (
     select_threshold_for_f1,
 )
 from ml_scratch.numpy.logistic_regression.experiment import run_experiment
-from ml_scratch.pure.logistic_regression import BinaryLogisticRegression as ScalarRegression
-from ml_scratch.pure.logistic_regression.experiment import run_experiment as scalar_experiment
 
 DATA = (((-2, 1), 0), ((0.2, -1), 1), ((1, 3), 1))
 
 
 @pytest.mark.parametrize("weight", [1, 3.5])
-def test_weighted_gradient_scalar_and_central_differences(weight):
-    model, scalar = BinaryLogisticRegression(2), ScalarRegression(2)
+def test_weighted_gradient_central_differences(weight):
+    model = BinaryLogisticRegression(2)
     model.weights[:], model.bias = [0.3, -0.1], 0.2
-    scalar.weights, scalar.bias = list(model.weights), model.bias
-    assert model.binary_cross_entropy(DATA, weight) == pytest.approx(
-        scalar.binary_cross_entropy(DATA, weight)
-    )
     w, b = model.gradient(DATA, weight)
-    rw, rb = scalar.gradient(DATA, weight)
-    np.testing.assert_allclose(w, rw, atol=1e-14)
-    assert b == pytest.approx(rb)
     eps = 1e-6
     for index in range(3):
         original = model.weights[index] if index < 2 else model.bias
@@ -45,14 +36,13 @@ def test_weighted_gradient_scalar_and_central_differences(weight):
 
 
 @pytest.mark.parametrize("batch_size", [0, 1, 2])
-def test_training_reset_seed_and_scalar_equivalence(batch_size):
+def test_training_reset_seed(batch_size):
     config = LogisticTrainingConfig(
         batch_size=batch_size, seed=19, max_epochs=20, positive_class_weight=2
     )
-    model, scalar = BinaryLogisticRegression(2), ScalarRegression(2)
-    result, reference = model.fit(DATA, config), scalar.fit(DATA, config)
-    np.testing.assert_allclose(result.loss_per_epoch, reference.loss_per_epoch, atol=1e-14)
-    np.testing.assert_allclose(model.weights, scalar.weights, atol=1e-14)
+    model = BinaryLogisticRegression(2)
+    result = model.fit(DATA, config)
+    assert result.loss_per_epoch[-1] < result.loss_per_epoch[0]
     assert model.fit(DATA, config) == result  # Every fit resets to zero.
 
 
@@ -96,8 +86,8 @@ def test_invalid_configuration():
             BinaryLogisticRegression(2).fit(DATA, config)
 
 
-def test_experiment_matches_scalar():
-    result, scalar = run_experiment(), scalar_experiment()
-    assert result.training.epochs == scalar.training.epochs
-    np.testing.assert_allclose(result.weights, scalar.weights, atol=1e-13)
-    assert result.selection == scalar.selection and result.selected == scalar.selected
+def test_validation_selected_threshold():
+    result = run_experiment()
+    assert result.training.epochs == 246
+    assert result.selection.threshold == pytest.approx(0.2)
+    assert result.selected.f1 == pytest.approx(0.5)

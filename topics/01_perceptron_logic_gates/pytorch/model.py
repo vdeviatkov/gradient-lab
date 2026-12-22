@@ -3,7 +3,7 @@
 import random
 
 import torch
-from ml_scratch.pure.perceptron.model import TrainingResult
+from ml_scratch.numpy.perceptron.config import TrainingResult
 
 from ml_scratch.pytorch.validation import (
     dataset,

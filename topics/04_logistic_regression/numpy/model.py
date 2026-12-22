@@ -2,14 +2,6 @@
 
 import random
 
-from ml_scratch.pure.logistic_regression.model import (
-    ClassificationMetrics,
-    ConfusionMatrix,
-    LogisticTrainingConfig,
-    LogisticTrainingResult,
-    ThresholdSelectionResult,
-)
-
 import numpy as np
 from ml_scratch.numpy.validation import (
     binary_loss,
@@ -19,6 +11,14 @@ from ml_scratch.numpy.validation import (
     positive_integer,
     sigmoid,
     vector,
+)
+
+from .config import (
+    ClassificationMetrics,
+    ConfusionMatrix,
+    LogisticTrainingConfig,
+    LogisticTrainingResult,
+    ThresholdSelectionResult,
 )
 
 

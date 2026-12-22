@@ -2,14 +2,6 @@
 
 import argparse
 
-from ml_scratch.pure.linear_regression.experiment import (
-    SEED,
-    TEST,
-    TRAIN,
-    collinear_dataset,
-    scaled_dataset,
-)
-
 from .model import (
     LinearRegression,
     Optimizer,
@@ -17,6 +9,13 @@ from .model import (
     condition_number,
     hessian_eigenvalue_range,
     standardize,
+)
+from .protocol import (
+    SEED,
+    TEST,
+    TRAIN,
+    collinear_dataset,
+    scaled_dataset,
 )
 
 

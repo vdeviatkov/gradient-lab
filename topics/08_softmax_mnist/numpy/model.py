@@ -4,10 +4,10 @@ import math
 import random
 from dataclasses import dataclass
 
-from ml_scratch.pure.softmax_mnist.model import SoftmaxTrainingConfig, SoftmaxTrainingResult
-
 import numpy as np
 from ml_scratch.numpy.validation import vector
+
+from .config import SoftmaxTrainingConfig, SoftmaxTrainingResult, validate_non_negative
 
 # Rows per evaluation chunk: bounds the temporary float64 copy of a 54000-row byte matrix.
 CHUNK = 4096
@@ -47,11 +47,6 @@ def byte_images(images, labels, feature_count):
     return ByteImageDataset(pixels, np.asarray(labels, dtype=np.int64))
 
 
-def _non_negative(value, name):
-    if not math.isfinite(value) or value < 0:
-        raise ValueError(f"{name} must be finite and non-negative")
-
-
 def softmax(logits):
     shifted = np.exp(logits - logits.max(axis=-1, keepdims=True))
     return shifted / shifted.sum(axis=-1, keepdims=True)
@@ -60,7 +55,7 @@ def softmax(logits):
 class SoftmaxRegression:
     """Z = X W^T + b for a batch of rows X, p = softmax(Z), fitted by mean cross-entropy.
 
-    One flat float64 vector holds the parameters in the scalar layout; `weights` (classes,
+    One flat float64 vector holds the parameters in the shared layout; `weights` (classes,
     features) and `biases` are views into it.
     """
 
@@ -130,7 +125,7 @@ class SoftmaxRegression:
 
     def cross_entropy(self, dataset, l2_regularization=0.0):
         """Mean of log-sum-exp(z) - z_y, plus (l2 / 2) ||W||^2."""
-        _non_negative(l2_regularization, "l2_regularization")
+        validate_non_negative(l2_regularization, "l2_regularization")
         data = self._prepare(dataset)
         total = 0.0
         for logits, labels in self._chunks(data):
@@ -165,7 +160,7 @@ class SoftmaxRegression:
 
     def gradient(self, dataset, l2_regularization=0.0):
         """Gradient of the mean objective, in the flat parameter layout."""
-        _non_negative(l2_regularization, "l2_regularization")
+        validate_non_negative(l2_regularization, "l2_regularization")
         data = self._prepare(dataset)
         weights = np.zeros_like(self.weights)
         biases = np.zeros_like(self.biases)
@@ -178,7 +173,7 @@ class SoftmaxRegression:
         return np.concatenate((weights.ravel(), biases / len(data)))
 
     def fit(self, dataset, config=None):
-        """Mini-batch SGD with the scalar model's local random.Random shuffle stream."""
+        """Mini-batch SGD with a local seeded shuffle stream."""
         config = config or SoftmaxTrainingConfig()
         data = self._prepare(dataset)
         n = len(data)

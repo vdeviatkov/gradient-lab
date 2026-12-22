@@ -5,7 +5,6 @@
 Implemented backends have shared tooling guides:
 
 - [C++20](cpp.md): compilation, includes, core/support linking, and source ownership.
-- [Pure Python](pure-python.md): package mapping, model imports, and experiment CLIs.
 - [NumPy](numpy.md): vectorized models, explicit algorithms, and reference comparisons.
 - [PyTorch](pytorch.md): CPU tensors, manual algorithms, and autograd gradient checks.
 - [Triton](triton.md): fused float64 GPU kernels, precision rules, and interpreter testing.

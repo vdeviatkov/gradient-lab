@@ -4,7 +4,7 @@ import copy
 import math
 
 import torch
-from ml_scratch.pure.backpropagation.gradient_check import GradientCheckResult
+from ml_scratch.numpy.backpropagation.config import GradientCheckResult
 
 from ml_scratch.pytorch.validation import tensor
 
@@ -56,7 +56,7 @@ def check_gradient(analytic, numerical, tolerance=1e-7):
         raise ValueError("gradients must have equal sizes")
     _positive(tolerance, "tolerance")
     difference = (a - n).abs()
-    # argmax keeps the first maximum, matching the scalar strict-improvement scan.
+    # argmax keeps the first maximum.
     worst = int(torch.argmax(difference))
     # The floor keeps two essentially-zero entries from producing a meaningless large ratio.
     elementwise = difference / torch.clamp(a.abs() + n.abs(), min=1e-8)

@@ -1,6 +1,6 @@
 """PyTorch batched backpropagation for dense networks, verified by numerical gradient checks."""
 
-from ml_scratch.pure.backpropagation.model import (
+from ml_scratch.numpy.backpropagation.config import (
     Activation,
     DenseLayer,
     Loss,

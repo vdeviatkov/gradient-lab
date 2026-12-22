@@ -1,7 +1,7 @@
 import pytest
 import torch
-from ml_scratch.pure.logistic_regression import BinaryLogisticRegression as ScalarRegression
-from ml_scratch.pure.logistic_regression.experiment import run_experiment as scalar_experiment
+from ml_scratch.numpy.logistic_regression import BinaryLogisticRegression as NumpyRegression
+from ml_scratch.numpy.logistic_regression.experiment import run_experiment as numpy_experiment
 from ml_scratch.pytorch.logistic_regression import (
     BinaryLogisticRegression,
     LogisticTrainingConfig,
@@ -14,17 +14,17 @@ DATA = (((-2, 1), 0), ((0.2, -1), 1), ((1, 3), 1))
 
 
 @pytest.mark.parametrize("weight", [1, 3.7])
-def test_weighted_loss_manual_autograd_scalar_and_central_differences(weight):
-    model, scalar = BinaryLogisticRegression(2), ScalarRegression(2)
+def test_weighted_loss_manual_autograd_numpy_and_central_differences(weight):
+    model, numpy = BinaryLogisticRegression(2), NumpyRegression(2)
     model.weights[:] = torch.tensor([0.3, -0.1], dtype=torch.float64)
     model.bias = 0.2
-    scalar.weights, scalar.bias = model.weights.tolist(), model.bias
+    numpy.weights[:], numpy.bias = model.weights.tolist(), model.bias
     assert model.binary_cross_entropy(DATA, weight) == pytest.approx(
-        scalar.binary_cross_entropy(DATA, weight), abs=1e-13
+        numpy.binary_cross_entropy(DATA, weight), abs=1e-13
     )
     w, b = model.gradient(DATA, weight)
     aw, ab = model.autograd_gradient(DATA, weight)
-    rw, rb = scalar.gradient(DATA, weight)
+    rw, rb = numpy.gradient(DATA, weight)
     torch.testing.assert_close(w, aw, atol=1e-13, rtol=1e-13)
     torch.testing.assert_close(w, torch.tensor(rw, dtype=torch.float64), atol=1e-13, rtol=1e-13)
     assert b == pytest.approx(ab, abs=1e-13) == pytest.approx(rb, abs=1e-13)
@@ -49,19 +49,19 @@ def test_weighted_loss_manual_autograd_scalar_and_central_differences(weight):
 
 
 @pytest.mark.parametrize("batch_size", [0, 1, 2])
-def test_training_reset_and_scalar_agreement(batch_size):
+def test_training_reset_and_numpy_agreement(batch_size):
     config = LogisticTrainingConfig(
         batch_size=batch_size, seed=19, max_epochs=20, positive_class_weight=2
     )
-    model, scalar = BinaryLogisticRegression(2), ScalarRegression(2)
-    result, reference = model.fit(DATA, config), scalar.fit(DATA, config)
+    model, numpy = BinaryLogisticRegression(2), NumpyRegression(2)
+    result, reference = model.fit(DATA, config), numpy.fit(DATA, config)
     torch.testing.assert_close(
         torch.tensor(result.loss_per_epoch, dtype=torch.float64),
         torch.tensor(reference.loss_per_epoch, dtype=torch.float64),
         atol=1e-13,
         rtol=1e-13,
     )
-    torch.testing.assert_close(model.weights, torch.tensor(scalar.weights, dtype=torch.float64))
+    torch.testing.assert_close(model.weights, torch.tensor(numpy.weights, dtype=torch.float64))
     assert model.fit(DATA, config) == result
 
 
@@ -98,7 +98,7 @@ def test_invalid_controls_and_experiment():
     for args in (([], [], []), ([1], [float("nan")], [0.5]), ([1], [0.2], [-1])):
         with pytest.raises(ValueError):
             select_threshold_for_f1(*args)
-    result, reference = run_experiment(), scalar_experiment()
+    result, reference = run_experiment(), numpy_experiment()
     assert result.training.epochs == reference.training.epochs
     assert result.selection == reference.selection and result.selected == reference.selected
     torch.testing.assert_close(
