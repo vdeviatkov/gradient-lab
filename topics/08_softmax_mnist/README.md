@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
 
 This is the first milestone that uses a real dataset. It measures how far a purely linear model
 gets on MNIST, and reads the confusion matrix to see where it stops.
@@ -170,3 +170,12 @@ Wall-clock training time for the 30-epoch run was 2.67 s for NumPy,
 not as a benchmark. The backends ran on different machines. The Triton model launches two small float64 kernels per 64-image batch on a
 consumer GPU whose float64 rate is a fraction of its float32 rate. See each backend's README for
 how it works.
+
+## JAX reproduction
+
+Run `ml-jax-softmax-mnist` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `20260911`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+The validation sweep selected learning rate 0.10 and zero L2. After 30 epochs, test accuracy was
+0.9231 and macro F1 was 0.9220 on 10,000 digits.

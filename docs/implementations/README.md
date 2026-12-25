@@ -6,6 +6,7 @@ Implemented backends have shared tooling guides:
 
 - [C++20](cpp.md): compilation, includes, core/support linking, and source ownership.
 - [NumPy](numpy.md): vectorized models, explicit algorithms, and reference comparisons.
+- [JAX](jax.md) covers compiled updates, gradient checks, and seeded comparisons.
 - [PyTorch](pytorch.md): CPU tensors, manual algorithms, and autograd gradient checks.
 - [Triton](triton.md): fused float64 GPU kernels, precision rules, and interpreter testing.
 
@@ -24,7 +25,7 @@ Topics 01–09 are implemented. See [PyTorch conventions](pytorch.md) for comman
 
 ### JAX
 
-Explore functional transformations, automatic differentiation, vectorization, and JIT.
+Topics 01–09 are implemented. See [JAX conventions](jax.md) for setup and commands.
 
 ### Triton
 

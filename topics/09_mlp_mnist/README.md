@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Triton](triton/README.md) · [Backend status](../../README.md#topics)
 
 This experiment puts one hidden layer in front of the softmax classifier of
 [experiment 08](../08_softmax_mnist/README.md) and measures what that buys, under identical
@@ -215,3 +215,13 @@ writes, was 6.26 s for NumPy, 14.17 s for PyTorch on the CPU, and
 for why these backends are not comparable on speed. The checkpoint the C++ run left in `data/`
 also loads into the Python networks. Restored in NumPy, it reproduced the recorded C++ test
 accuracy of 0.9814.
+
+## JAX reproduction
+
+Run `ml-jax-mlp-mnist` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `20260911`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+Validation selected 128 ReLU units and learning rate 0.50. The first best checkpoint was epoch
+14 with validation accuracy 0.9833. Restored test accuracy was 0.9805 and macro F1 was 0.9804,
+versus 0.9191 accuracy for the fixed linear baseline.

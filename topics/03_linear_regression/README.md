@@ -2,10 +2,10 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Backend status](../../README.md#topics)
 
 Four ways to fit the same line — an exact closed-form reference and three gradient methods — in
-NumPy, PyTorch, and C++. The NumPy experiment then goes after the two numbers that decide
+NumPy, PyTorch, JAX, and C++. The NumPy experiment then goes after the two numbers that decide
 whether gradient descent works at all on a least-squares problem: the largest step it tolerates,
 and how many steps it needs. Both are properties of the loss Hessian, both are predicted from it,
 and both are then measured.
@@ -33,7 +33,7 @@ cmake --build build
 
 The C++ run recorded on 2026-10-02 with Apple clang 17.0.0 on macOS 26.3.1 (arm64)
 took 135 epochs for batch GD, 51 for SGD, and 92 for mini-batch GD on the same line.
-C++ differentiates half the mean squared error. NumPy and PyTorch differentiate the full
+C++ differentiates half the mean squared error. NumPy, PyTorch, and JAX differentiate the full
 MSE, so their gradients contain a factor of two. To compare one update, halve the NumPy
 or PyTorch learning rate and use the same initial parameters and batch. See the
 [derivation](idea.md) for the effect of this factor on stability.
@@ -81,3 +81,12 @@ MSE `3.339e-7`. The NumPy weights differ slightly on this ill-conditioned normal
 both losses agree to the displayed precision; individual coefficients are unstable here.
 Separation `1e-8` was refused as singular to working precision. The diagnostic data uses the
 command's seed throughout. These are synthetic accuracy/convergence measurements, not timings.
+
+## JAX reproduction
+
+Run `ml-jax-linear-regression` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `20260903`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+Batch, stochastic, and mini-batch GD converged in 64, 25, and 44 epochs. At feature scale 100,
+standardizing reduced the epoch count from 99,481 to 69.

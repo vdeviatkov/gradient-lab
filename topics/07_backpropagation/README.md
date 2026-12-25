@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Backend status](../../README.md#topics)
 
 Every backend's experiment verifies the general backpropagation implementation against finite
 differences, measures how the step size affects that verification, and then trains the network on a task a
@@ -161,3 +161,12 @@ from C++. The two Python backends share that stream and printed identical traini
 | majority baseline | — | — | — | — | 0.3333 |
 | linear softmax | 9 | 0.7942 | 0.5148 | 0.5333 | 0.5333 |
 | 2x16 tanh MLP | 371 | 0.0001 | 1.0000 | 1.0000 | 1.0000 |
+
+## JAX reproduction
+
+Run `ml-jax-backpropagation` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `20260910`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+All seven initial gradient checks passed. The deliberate error was detected at parameter 7. Test
+accuracy after the training protocol was 0.5333 for linear softmax and 1.0000 for the MLP.

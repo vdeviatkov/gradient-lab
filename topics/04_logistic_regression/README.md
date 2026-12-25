@@ -2,9 +2,9 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Backend status](../../README.md#topics)
 
-The NumPy, PyTorch, and C++ experiments use a small, inspectable one-feature dataset with overlapping classes and a
+The NumPy, PyTorch, JAX, and C++ experiments use a small, inspectable one-feature dataset with overlapping classes and a
 3:1 negative-to-positive training imbalance. Training, validation, and test examples are fixed in
 the source. Mini-batch order uses seed `20260904`.
 
@@ -34,7 +34,7 @@ python -m ml_scratch.numpy.logistic_regression.experiment
 ml-numpy-logistic-regression
 ```
 
-The Python CLI accepts `--seed` and prints it with every run. All three implementations use the same
+The Python CLI accepts `--seed` and prints it with every run. All four implementations use the same
 fixed splits, candidate grid, zero initialization, learning rate `0.1`, batch size `4`, epoch
 budget `2000`, and target BCE `0.30`. C++ and Python shuffle differently, so equal seeds do not
 imply identical training trajectories. Neither validation nor test samples enter training; only
@@ -76,3 +76,12 @@ with F1 `0.666667`. Test F1 was `0.000000` for the majority baseline, `0.400000`
 accuracy fell from `0.7` to `0.6`; selection optimizes F1, not accuracy. Test data was not used
 for selection. Weighted gradient tests compare the explicit derivatives with autograd and central
 differences, including positive weight `3.7`.
+
+## JAX reproduction
+
+Run `ml-jax-logistic-regression` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `20260904`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+Training stopped after 246 epochs at BCE 0.299995. Validation selected threshold 0.20, which
+raised test F1 from 0.40 to 0.50.

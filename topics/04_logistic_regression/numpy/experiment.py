@@ -2,12 +2,8 @@
 
 import argparse
 
-from .model import (
-    BinaryLogisticRegression,
-    LogisticTrainingConfig,
-    classification_metrics,
-    select_threshold_for_f1,
-)
+import ml_scratch.numpy.logistic_regression as numpy_backend
+
 from .protocol import (
     CANDIDATE_THRESHOLDS,
     SEED,
@@ -19,12 +15,16 @@ from .protocol import (
 
 
 def run_experiment(seed=SEED):
-    model = BinaryLogisticRegression(1)
+    return run_with(numpy_backend, seed)
+
+
+def run_with(backend, seed=SEED):
+    model = backend.BinaryLogisticRegression(1)
     trained = model.fit(
         TRAINING_DATA,
-        LogisticTrainingConfig(max_epochs=2000, batch_size=4, seed=seed, target_loss=0.30),
+        backend.LogisticTrainingConfig(max_epochs=2000, batch_size=4, seed=seed, target_loss=0.30),
     )
-    selection = select_threshold_for_f1(
+    selection = backend.select_threshold_for_f1(
         [y for _, y in VALIDATION_DATA],
         model.predict_probabilities([x for x, _ in VALIDATION_DATA]),
         CANDIDATE_THRESHOLDS,
@@ -34,7 +34,7 @@ def run_experiment(seed=SEED):
         tuple(model.weights),
         model.bias,
         selection,
-        classification_metrics([y for _, y in TEST_DATA], [0] * len(TEST_DATA)),
+        backend.classification_metrics([y for _, y in TEST_DATA], [0] * len(TEST_DATA)),
         model.evaluate(TEST_DATA),
         model.evaluate(TEST_DATA, selection.threshold),
     )
@@ -43,12 +43,12 @@ def run_experiment(seed=SEED):
     return result
 
 
-def main():
+def main(run=run_experiment, title="NumPy"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
-    print(f"NumPy logistic regression experiment (seed={args.seed})")
-    result = run_experiment(args.seed)
+    print(f"{title} logistic regression experiment (seed={args.seed})")
+    result = run(args.seed)
     print(
         f"epochs={result.training.epochs}, BCE={result.training.loss_per_epoch[-1]:.6f}, "
         f"weight={result.weights[0]:.6f}, bias={result.bias:.6f}"

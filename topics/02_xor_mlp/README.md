@@ -2,12 +2,12 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Backend status](../../README.md#topics)
 
 The perceptron milestone ended with a failure it could not fix: XOR is not linearly separable, so
 one straight boundary cannot sort its four rows. This milestone adds a hidden layer and shows the
 failure go away — and then asks the question the fix invites, which is *how much* hidden layer is
-needed. All three backends use `2 → h → 1` with tanh hidden units, one linear output, binary cross-entropy with the sigmoid
+needed. All four backends use `2 → h → 1` with tanh hidden units, one linear output, binary cross-entropy with the sigmoid
 applied inside the loss, and full-batch gradient descent on gradients written out from the chain
 rule. Full batch rather than stochastic, because the dataset is the complete four-row truth table
 — there is nothing to sample, and every epoch sees the same gradient, which makes a run a
@@ -82,3 +82,12 @@ The default width sweep over seeds `0..9` matched the NumPy outcomes: widths 1, 
 solved `0/10`, `9/10`, `10/10`, `10/10`, and `10/10` trials. Median epochs among solved trials
 were respectively undefined, `453.0`, `360.5`, `342.5`, and `283.5`. These are initialization
 sensitivity measurements on the whole truth table.
+
+## JAX reproduction
+
+Run `ml-jax-mlp` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `7`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+The four-unit network solved XOR in 344 epochs with BCE 0.019932. Over seeds 0–9, widths 1, 2,
+3, 4, and 8 solved 0, 9, 10, 10, and 10 trials respectively.

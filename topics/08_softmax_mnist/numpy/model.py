@@ -92,16 +92,7 @@ class SoftmaxRegression:
 
     def _prepare(self, dataset):
         if not isinstance(dataset, (ByteImageDataset, DenseDataset)):
-            examples = list(dataset)
-            if not examples:
-                raise ValueError("dataset must not be empty")
-            x = np.asarray([features for features, _ in examples], dtype=np.float64)
-            y = np.asarray([label for _, label in examples])
-            if x.ndim != 2 or x.shape[1] != self.feature_count or not np.isfinite(x).all():
-                raise ValueError(f"expected {self.feature_count} finite features per sample")
-            if y.dtype.kind not in "iu" or (y < 0).any():
-                raise ValueError("labels must be non-negative integers")
-            dataset = DenseDataset(x, y.astype(np.int64))
+            dataset = dense_examples(dataset, self.feature_count)
         if dataset.feature_count != self.feature_count:
             raise ValueError("sample feature count does not match the model")
         if (dataset.labels >= self.class_count).any():
@@ -218,3 +209,17 @@ class DenseDataset:
 
     def features(self, rows=slice(None)):
         return self.x[rows]
+
+
+def dense_examples(examples, feature_count):
+    """Small (features, label) pairs, such as test data, as an already-scaled DenseDataset."""
+    examples = list(examples)
+    if not examples:
+        raise ValueError("dataset must not be empty")
+    x = np.asarray([features for features, _ in examples], dtype=np.float64)
+    labels = np.asarray([label for _, label in examples])
+    if x.ndim != 2 or x.shape[1] != feature_count or not np.isfinite(x).all():
+        raise ValueError(f"expected {feature_count} finite features per sample")
+    if labels.dtype.kind not in "iu" or (labels < 0).any():
+        raise ValueError("labels must be non-negative integers")
+    return DenseDataset(x, labels.astype(np.int64))

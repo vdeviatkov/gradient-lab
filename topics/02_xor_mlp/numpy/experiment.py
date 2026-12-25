@@ -2,10 +2,10 @@
 
 import argparse
 
+import ml_scratch.numpy.mlp as numpy_backend
+
 import numpy as np
 from ml_scratch.datasets import logic_gate_dataset
-
-from .model import XorMlp
 
 
 def gradient_check(model, data):
@@ -21,10 +21,14 @@ def gradient_check(model, data):
 
 
 def run_experiment(seed=7, seeds=10):
+    return run_with(numpy_backend, seed, seeds)
+
+
+def run_with(backend, seed=7, seeds=10):
     if seeds <= 0:
         raise ValueError("seeds must be positive")
     data = logic_gate_dataset("xor")
-    model = XorMlp(seed=seed)
+    model = backend.XorMlp(seed=seed)
     error = gradient_check(model, data)
     result = model.fit(data)
     print(
@@ -36,7 +40,7 @@ def run_experiment(seed=7, seeds=10):
     for width in (1, 2, 3, 4, 8):
         solved, epochs = 0, []
         for trial in range(seeds):
-            network = XorMlp(hidden_units=width, seed=trial)
+            network = backend.XorMlp(hidden_units=width, seed=trial)
             trained = network.fit(data)
             if trained.converged and network.accuracy(data) == 1:
                 solved += 1
@@ -49,13 +53,13 @@ def run_experiment(seed=7, seeds=10):
     return result, widths, error
 
 
-def main():
+def main(run=run_experiment, title="NumPy"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--seeds", type=int, default=10)
     args = parser.parse_args()
-    print(f"NumPy XOR MLP experiment (seed={args.seed}; width sweep seeds=0..{args.seeds - 1})")
-    run_experiment(args.seed, args.seeds)
+    print(f"{title} XOR MLP experiment (seed={args.seed}; width sweep seeds=0..{args.seeds - 1})")
+    run(args.seed, args.seeds)
 
 
 if __name__ == "__main__":

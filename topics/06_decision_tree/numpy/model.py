@@ -112,6 +112,8 @@ class DecisionTreeClassifier:
             raise ValueError("labels must be integers inside the class range")
         return x, y.astype(np.int64)
 
+    _split = staticmethod(_best_split)
+
     def fit(self, features, labels, config=None):
         config = config or DecisionTreeConfig()
         x, y = self._validate(features, labels)
@@ -139,7 +141,7 @@ class DecisionTreeClassifier:
                 or (config.max_depth and depth >= config.max_depth)
             ):
                 continue
-            best = _best_split(x, one_hot, indices, counts, node_impurity, impurity, config)
+            best = self._split(x, one_hot, indices, counts, node_impurity, impurity, config)
             if best is None or best[0] <= config.min_impurity_decrease:
                 continue
             _, feature[node], threshold[node] = best

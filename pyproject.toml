@@ -17,6 +17,7 @@ dev = [
   "pytest>=8.0",
   "ruff>=0.6",
 ]
+jax = ["jax>=0.7.2"]
 pytorch = [
   "torch>=2.3",
   "torchvision>=0.18",
@@ -39,6 +40,16 @@ ml-numpy-backpropagation = "ml_scratch.numpy.backpropagation.experiment:main"
 ml-numpy-softmax-mnist = "ml_scratch.numpy.softmax_mnist.experiment:main"
 ml-numpy-mlp-mnist = "ml_scratch.numpy.mlp_mnist.experiment:main"
 
+ml-jax-perceptron = "ml_scratch.jax.perceptron.experiment:main"
+ml-jax-mlp = "ml_scratch.jax.mlp.experiment:main"
+ml-jax-linear-regression = "ml_scratch.jax.linear_regression.experiment:main"
+ml-jax-logistic-regression = "ml_scratch.jax.logistic_regression.experiment:main"
+ml-jax-pca-kmeans = "ml_scratch.jax.pca_kmeans.experiment:main"
+ml-jax-decision-tree = "ml_scratch.jax.decision_tree.experiment:main"
+ml-jax-backpropagation = "ml_scratch.jax.backpropagation.experiment:main"
+ml-jax-softmax-mnist = "ml_scratch.jax.softmax_mnist.experiment:main"
+ml-jax-mlp-mnist = "ml_scratch.jax.mlp_mnist.experiment:main"
+
 ml-pytorch-perceptron = "ml_scratch.pytorch.perceptron.experiment:main"
 ml-pytorch-mlp = "ml_scratch.pytorch.mlp.experiment:main"
 ml-pytorch-linear-regression = "ml_scratch.pytorch.linear_regression.experiment:main"
@@ -56,6 +67,7 @@ ml-triton-mlp-mnist = "ml_scratch.triton.mlp_mnist.experiment:main"
 packages = [
   "ml_scratch",
   "ml_scratch.numpy",
+  "ml_scratch.jax",
   "ml_scratch.pytorch",
   "ml_scratch.triton",
   "ml_scratch.triton.softmax_mnist",
@@ -78,11 +90,21 @@ packages = [
   "ml_scratch.numpy.backpropagation",
   "ml_scratch.numpy.softmax_mnist",
   "ml_scratch.numpy.mlp_mnist",
+  "ml_scratch.jax.perceptron",
+  "ml_scratch.jax.mlp",
+  "ml_scratch.jax.linear_regression",
+  "ml_scratch.jax.logistic_regression",
+  "ml_scratch.jax.pca_kmeans",
+  "ml_scratch.jax.decision_tree",
+  "ml_scratch.jax.backpropagation",
+  "ml_scratch.jax.softmax_mnist",
+  "ml_scratch.jax.mlp_mnist",
 ]
 
 [tool.setuptools.package-dir]
 "ml_scratch" = "shared/python/ml_scratch"
 "ml_scratch.numpy" = "shared/python/ml_scratch/numpy"
+"ml_scratch.jax" = "shared/python/ml_scratch/jax"
 "ml_scratch.pytorch" = "shared/python/ml_scratch/pytorch"
 "ml_scratch.triton" = "shared/python/ml_scratch/triton"
 "ml_scratch.triton.softmax_mnist" = "topics/08_softmax_mnist/triton"
@@ -105,6 +127,15 @@ packages = [
 "ml_scratch.numpy.backpropagation" = "topics/07_backpropagation/numpy"
 "ml_scratch.numpy.softmax_mnist" = "topics/08_softmax_mnist/numpy"
 "ml_scratch.numpy.mlp_mnist" = "topics/09_mlp_mnist/numpy"
+"ml_scratch.jax.perceptron" = "topics/01_perceptron_logic_gates/jax"
+"ml_scratch.jax.mlp" = "topics/02_xor_mlp/jax"
+"ml_scratch.jax.linear_regression" = "topics/03_linear_regression/jax"
+"ml_scratch.jax.logistic_regression" = "topics/04_logistic_regression/jax"
+"ml_scratch.jax.pca_kmeans" = "topics/05_pca_kmeans/jax"
+"ml_scratch.jax.decision_tree" = "topics/06_decision_tree/jax"
+"ml_scratch.jax.backpropagation" = "topics/07_backpropagation/jax"
+"ml_scratch.jax.softmax_mnist" = "topics/08_softmax_mnist/jax"
+"ml_scratch.jax.mlp_mnist" = "topics/09_mlp_mnist/jax"
 
 [tool.pytest.ini_options]
 addopts = "-ra"

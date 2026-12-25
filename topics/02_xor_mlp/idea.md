@@ -1,9 +1,9 @@
 # Two-layer MLP mathematics for XOR
 
-[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md)
 
 A single affine boundary cannot represent XOR. The fix is a hidden nonlinear layer, implemented
-identically in NumPy, PyTorch, and C++ with $h$ units. For input $x = (x_1, x_2)$, the forward pass is
+identically in NumPy, PyTorch, JAX, and C++ with $h$ units. For input $x = (x_1, x_2)$, the forward pass is
 
 $$
 z_j = W^{(1)}_j x + b^{(1)}_j, \qquad

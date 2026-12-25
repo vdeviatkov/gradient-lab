@@ -19,8 +19,8 @@ python -m ml_scratch.numpy.logistic_regression.experiment
 ```
 
 See [NumPy conventions](implementations/numpy.md) for model imports and experiment commands.
-Use `--help` to inspect each command. Install `.[pytorch]` for the [PyTorch implementations](implementations/pytorch.md)
-or `.[dev,pytorch]` for the complete CPU test suite. Plotting is available with `.[plotting]`.
+Use `--help` to inspect each command. Install `.[jax]` for [JAX](implementations/jax.md), `.[pytorch]` for
+[PyTorch](implementations/pytorch.md), or `.[dev,jax,pytorch]` for the complete CPU test suite. Plotting is available with `.[plotting]`.
 Triton kernels (topics 08 and 09) need Linux and a CUDA GPU, or run on Triton's
 CPU interpreter; see [Triton conventions](implementations/triton.md).
 Check [implementation status](../README.md#topics) for other backends.

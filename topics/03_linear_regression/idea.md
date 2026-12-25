@@ -1,6 +1,6 @@
 # Linear regression mathematics
 
-[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md)
 
 For a feature vector $x \in \mathbb{R}^d$, linear regression predicts
 
@@ -28,7 +28,7 @@ $$
 = \frac{1}{|B|}\sum_{i \in B}(\hat y_i-y_i).
 $$
 
-NumPy and PyTorch minimize the MSE itself, so their gradients carry the
+NumPy, PyTorch, and JAX minimize the MSE itself, so their gradients carry the
 factor of two the derivative produces:
 
 $$
@@ -84,11 +84,11 @@ $$
 (X^T X)\theta = X^T y.
 $$
 
-C++ builds the normal equations with loops. NumPy and PyTorch use matrix products.
-All three solve the system by explicit Gaussian elimination with partial pivoting.
+C++ builds the normal equations with loops. NumPy, PyTorch, and JAX use matrix products.
+All four solve the system by explicit Gaussian elimination with partial pivoting.
 Forming $X^T X$ is useful pedagogically but squares the condition number of $X$; QR or SVD is
 preferable in production. A rank-deficient design matrix has no unique normal-equation solution,
-so all three reject it.
+so all four reject it.
 
 Near-rank-deficiency is the harder case, because nothing raises. When two features are nearly
 collinear the solution is unique but the valley around it is almost flat, so the individual

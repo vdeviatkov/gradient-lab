@@ -2,8 +2,8 @@
 
 import argparse
 
-from .kmeans import KMeans, KMeansConfig, KMeansInitialization, cluster_purity
-from .model import PrincipalComponentAnalysis
+import ml_scratch.numpy.pca_kmeans as numpy_backend
+
 from .protocol import (
     SEED,
     ClusteringReport,
@@ -14,32 +14,38 @@ from .protocol import (
 
 
 def run_experiment(seed=SEED):
+    return run_with(numpy_backend, seed)
+
+
+def run_with(backend, seed=SEED):
     data = build_dataset(seed)
-    spectrum = PrincipalComponentAnalysis(4)
+    spectrum = backend.PrincipalComponentAnalysis(4)
     spectrum.fit(data.train.features)
     errors = []
     for rank in range(1, 5):
-        pca = PrincipalComponentAnalysis(rank)
+        pca = backend.PrincipalComponentAnalysis(rank)
         pca.fit(data.train.features)
         errors.append(pca.reconstruction_error(data.test.features))
         if rank == 2:
             projected_train = pca.transform_many(data.train.features)
             projected_test = pca.transform_many(data.test.features)
-    config = KMeansConfig(seed=seed & 0xFFFFFFFF)
+    config = backend.KMeansConfig(seed=seed & 0xFFFFFFFF)
     inertias = []
     for k in range(1, 7):
-        model = KMeans(k)
+        model = backend.KMeans(k)
         model.fit(data.train.features, config)
         inertias.append(model.inertia(data.validation.features))
     selected = select_cluster_count(inertias)
 
-    def report(train, test, count, initialization=KMeansInitialization.KMEANS_PLUS_PLUS):
-        model = KMeans(count)
-        trained = model.fit(train, KMeansConfig(seed=config.seed, initialization=initialization))
+    def report(train, test, count, initialization=backend.KMeansInitialization.KMEANS_PLUS_PLUS):
+        model = backend.KMeans(count)
+        trained = model.fit(
+            train, backend.KMeansConfig(seed=config.seed, initialization=initialization)
+        )
         return ClusteringReport(
             trained.inertia,
             model.inertia(test),
-            float(cluster_purity(model.predict_many(test), data.test.labels)),
+            float(backend.cluster_purity(model.predict_many(test), data.test.labels)),
             trained.iterations,
             trained.converged,
         )
@@ -53,7 +59,10 @@ def run_experiment(seed=SEED):
         report(data.train.features, data.test.features, 1),
         report(data.train.features, data.test.features, selected),
         report(
-            data.train.features, data.test.features, selected, KMeansInitialization.RANDOM_SAMPLES
+            data.train.features,
+            data.test.features,
+            selected,
+            backend.KMeansInitialization.RANDOM_SAMPLES,
         ),
         report(projected_train, projected_test, selected),
     )
@@ -72,12 +81,12 @@ def run_experiment(seed=SEED):
     return result
 
 
-def main():
+def main(run=run_experiment, title="NumPy"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
-    print(f"NumPy PCA/k-means experiment (seed={args.seed})")
-    result = run_experiment(args.seed)
+    print(f"{title} PCA/k-means experiment (seed={args.seed})")
+    result = run(args.seed)
     print("variance ratios:", ", ".join(f"{v:.6f}" for v in result.variance_ratio))
     print("test reconstruction MSEs:", ", ".join(f"{v:.6f}" for v in result.reconstruction_errors))
     print("validation inertias:", ", ".join(f"{v:.6f}" for v in result.validation_inertia))

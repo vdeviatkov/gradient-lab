@@ -22,6 +22,7 @@ topics/<number>_<topic>/
     protocol.py                 # Shared data and experiment logic where needed
     experiment.py
     tests/
+  jax/                          # Functional kernels, experiments, and autodiff checks
   pytorch/                      # Present when the PyTorch implementation exists
     README.md
     __init__.py
@@ -54,7 +55,7 @@ results/                        # Generated-output policy; measurements remain i
 The topic sequence is stable. Each C++ folder registers itself with the root build, and Python's
 explicit package map installs topic-local packages without mirroring source into another tree.
 Experiment modules use `ml_scratch.<backend>.<model>.experiment`. The default Python backend
-is `numpy`. PyTorch and Triton reuse topic settings and protocols while implementing their own
+is `numpy`. JAX, PyTorch, and Triton reuse topic settings and protocols while implementing their own
 numerical kernels. Common datasets and random streams live in `shared/python/ml_scratch/`.
 See [NumPy conventions](implementations/numpy.md) and [PyTorch conventions](implementations/pytorch.md).
 

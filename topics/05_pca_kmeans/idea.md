@@ -1,6 +1,6 @@
 # PCA and k-means mathematics
 
-[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md)
 
 Both algorithms in this milestone are unsupervised: they see only the feature matrix
 $X \in \mathbb{R}^{n \times d}$ and never the labels used later for evaluation.
@@ -48,7 +48,8 @@ are the directions of maximal variance, projection, and reconstruction. Every im
 computes those explicitly. The eigendecomposition itself is a standard numerical kernel, so it
 comes from LAPACK's `dsyevd`, the symmetric divide-and-conquer eigensolver. C++ calls it directly
 (Accelerate on macOS, the system LAPACK on Linux); NumPy reaches it through
-`numpy.linalg.eigh`, and PyTorch through `torch.linalg.eigh`. `dsyevd` first reduces $C$ to a
+`numpy.linalg.eigh`, and PyTorch through `torch.linalg.eigh`. JAX uses
+`jax.numpy.linalg.eigh` for the same symmetric eigenproblem. `dsyevd` first reduces $C$ to a
 tridiagonal matrix with orthogonal Householder reflections, then splits the tridiagonal problem
 recursively, solving each half and merging the halves through a secular equation. Because every
 transformation is orthogonal, the result is backward stable: the computed eigenpairs are exact for

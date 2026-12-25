@@ -48,7 +48,7 @@ order can change low bits, ties, or stopping decisions; compare aligned paramete
 not universal bitwise identities. Only CPU behavior is tested; no GPU, MPS, or speedup claim is made.
 The MLP width sweep defaults to ten seeds; use `--seeds 50` for a larger sample.
 
-Run the whole repository's Python suite after installing `.[dev,pytorch]`. CI does the same.
+Run the whole repository's Python suite after installing `.[dev,jax,pytorch]`. CI does the same.
 Topic reports record commands, seeds, environment, and actual measurements separately from runtime
 benchmarks. See the [shared tensor primitives](../../shared/python/ml_scratch/pytorch/validation.py)
 for input validation and stable sigmoid/BCE calculations.

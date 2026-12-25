@@ -1,6 +1,6 @@
 # Binary logistic regression mathematics
 
-[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md)
+[Topic and experiment](README.md) · [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md)
 
 Binary logistic regression maps an affine score to a probability:
 
@@ -42,7 +42,7 @@ $$
 =\frac{1}{|B|}\sum_{i\in B}\frac{\partial L_i}{\partial z_i}.
 $$
 
-These loops and updates are written directly in NumPy, PyTorch, and C++. Zero initialization is valid because logistic
+These loops and updates are written directly in NumPy, PyTorch, JAX, and C++. Zero initialization is valid because logistic
 regression has no interchangeable hidden units. Seeded shuffling controls mini-batch order.
 
 NumPy computes the sigmoid as `exp(-logaddexp(0, -z))` to avoid overflow. Loss is
@@ -77,7 +77,7 @@ accuracy while recall and F1 reveal that it never detects the minority class.
 
 ## Implementation conventions
 
-All three implementations reset weights and bias to zero on each fit, use `batch_size=0` for
+All four implementations reset weights and bias to zero on each fit, use `batch_size=0` for
 full-batch descent, normalize each batch by its actual size (including the final partial batch),
 and measure loss over the complete training split after each epoch. A zero target loss disables
 early stopping; exhausting the budget reports non-convergence. Positive weights scale positive

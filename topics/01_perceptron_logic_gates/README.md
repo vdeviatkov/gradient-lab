@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Backend status](../../README.md#topics)
 
 This experiment trains the perceptron on the complete AND and OR truth tables and
 checks every prediction. It then uses the same training process on XOR to demonstrate the expected
@@ -44,3 +44,11 @@ Seed `7`, rate `0.1`, shuffled online updates, and a 100-epoch budget produced t
 as NumPy: AND converged in 8 epochs, OR in 9, both with accuracy `1.0000`. XOR exhausted the
 budget without converging and ended at `0.5000` accuracy. Evaluation uses the complete truth
 tables, not a held-out generalization split.
+
+## JAX reproduction
+
+Run `ml-jax-perceptron` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `7`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+AND and OR converged in 8 and 9 epochs. XOR reached the 100-epoch limit with 0.50 accuracy.

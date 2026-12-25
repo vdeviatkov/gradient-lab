@@ -7,13 +7,13 @@ Run commands from the repository root after following [setup](getting-started.md
 ## Python and repository tooling
 
 ```bash
-python -m pip install -e ".[dev,pytorch]"
+python -m pip install -e ".[dev,jax,pytorch]"
 python -m pytest
 ruff check .
 python scripts/check_docs.py
 ```
 
-`pytest` runs topic-local `numpy/tests/`, `pytorch/tests/`, and optional `triton/tests/`, shared fixture/numerics tests in `tests/python/`,
+`pytest` runs topic-local `numpy/tests/`, `jax/tests/`, `pytorch/tests/`, and optional `triton/tests/`, shared fixture/numerics tests in `tests/python/`,
 and development-tool tests in `tests/tooling/`. Ruff checks Python code. The documentation checker validates local Markdown
 file/directory links and Markdown heading anchors in tracked and non-ignored new documentation;
 it also rejects maintained documents without a navigation path from the root README.

@@ -3,7 +3,8 @@
 import argparse
 from dataclasses import dataclass
 
-from .model import DecisionTreeClassifier, DecisionTreeConfig
+import ml_scratch.numpy.decision_tree as numpy_backend
+
 from .protocol import SEED, build_dataset
 
 DEPTHS = range(1, 13)
@@ -43,15 +44,21 @@ def _report(tree, data):
 
 
 def run_experiment(seed=SEED):
+    return run_with(numpy_backend, seed)
+
+
+def run_with(backend, seed=SEED):
     data = build_dataset(seed)
 
-    def grow(config=DecisionTreeConfig()):
-        return DecisionTreeClassifier().fit(data.train.features, data.train.labels, config)
+    def grow(config=backend.DecisionTreeConfig()):
+        return backend.DecisionTreeClassifier().fit(data.train.features, data.train.labels, config)
 
-    sweep = tuple(_report(grow(DecisionTreeConfig(max_depth=d)), data) for d in DEPTHS)
+    sweep = tuple(_report(grow(backend.DecisionTreeConfig(max_depth=d)), data) for d in DEPTHS)
     # max() keeps the first maximum, so validation ties select the shallowest tree.
     selected = max(DEPTHS, key=lambda d: sweep[d - 1].validation)
-    entropy = _report(grow(DecisionTreeConfig(criterion="entropy", max_depth=selected)), data)
+    entropy = _report(
+        grow(backend.DecisionTreeConfig(criterion="entropy", max_depth=selected)), data
+    )
     tree = grow()
     unlimited = _report(tree, data)
     collapsed = tree.prune(data.validation.features, data.validation.labels)
@@ -77,12 +84,12 @@ def _format(report):
     )
 
 
-def main():
+def main(run=run_experiment, title="NumPy"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
-    print(f"NumPy decision tree experiment (seed={args.seed})")
-    result = run_experiment(args.seed)
+    print(f"{title} decision tree experiment (seed={args.seed})")
+    result = run(args.seed)
     for depth, report in zip(DEPTHS, result.depth_sweep, strict=True):
         print(f"max_depth={depth:2}: {_format(report)}")
     print(f"selected max_depth={result.selected_depth} by validation accuracy (shallowest tie)")

@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Backend status](../../README.md#topics)
 
 The C++ and NumPy experiments build a synthetic dataset whose structure is known in advance, then check
 whether unsupervised methods recover it.
@@ -143,3 +143,12 @@ the one-cluster baseline's `396.979729 / 0.333333`. Random-sample initialization
 raw solution. PCA-2 k-means++ gave test inertia `20.848189` and purity `1.000000`. All selected
 runs converged. Raw and projected inertia are in different coordinate spaces, so those values
 are not interchangeable measures of quality. These outcomes match NumPy to the shown precision.
+
+## JAX reproduction
+
+Run `ml-jax-pca-kmeans` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `20260907`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+Validation selected three clusters. Test purity was 1.0 both before and after projection. The
+first two variance ratios were 0.608547 and 0.391192.

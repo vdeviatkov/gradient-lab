@@ -2,7 +2,7 @@
 
 [All topics](../../README.md#topics) · [Idea and mathematics](idea.md) · [Setup](../../docs/getting-started.md)
 
-**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [Backend status](../../README.md#topics)
+**Implementations:** [C++](cpp/README.md) · [NumPy](numpy/README.md) · [PyTorch](pytorch/README.md) · [JAX](jax/README.md) · [Backend status](../../README.md#topics)
 
 The experiments in every backend measure how depth control and pruning change overfitting, rather
 than reporting training accuracy alone.
@@ -104,5 +104,14 @@ that depth, entropy gave `0.8433 / 0.7933 / 0.8667` train/validation/test. The u
 7 leaves, and depth 5, with train/validation/test accuracy `0.8567 / 0.8400 / 0.8733`. The
 majority baseline is `0.4867`. Beyond matching metrics, the tests check that both backends build
 the same node-by-node tree and prune it in the same sequence. No runtime comparison
-is claimed. See the [NumPy](numpy/README.md) and [PyTorch](pytorch/README.md) notes for the
+is claimed. See the [NumPy](numpy/README.md) and [PyTorch](pytorch/README.md) · [JAX](jax/README.md) notes for the
 vectorized split sweep and the path-matrix pruning score.
+
+## JAX reproduction
+
+Run `ml-jax-decision-tree` after [JAX setup](../../docs/implementations/jax.md).
+Measured on 2026-12-24 with seed `20260908`, JAX 0.12.2, NumPy 2.5.4, and CPython 3.14.7
+on macOS 26.3.1 (arm64 CPU, float64).
+
+Validation selected depth 2. Pruning the unlimited tree reduced it from 95 to 13 nodes and
+raised test accuracy from 0.8067 to 0.8733.

@@ -9,26 +9,12 @@ from ml_scratch.numpy.backpropagation.config import (
     NetworkTrainingResult,
 )
 from ml_scratch.numpy.backpropagation.model import FeedForwardNetwork
-from ml_scratch.numpy.softmax_mnist.model import ByteImageDataset, DenseDataset
+from ml_scratch.numpy.softmax_mnist.model import ByteImageDataset, DenseDataset, dense_examples
 
 import numpy as np
 
 # Rows per evaluation chunk: bounds the float64 copy of the images and every layer's activations.
 CHUNK = 4096
-
-
-def dense_examples(examples, feature_count):
-    """Small (features, label) pairs, such as test data, as an already-scaled DenseDataset."""
-    examples = list(examples)
-    if not examples:
-        raise ValueError("dataset must not be empty")
-    x = np.asarray([features for features, _ in examples], dtype=np.float64)
-    labels = np.asarray([label for _, label in examples])
-    if x.ndim != 2 or x.shape[1] != feature_count or not np.isfinite(x).all():
-        raise ValueError(f"expected {feature_count} finite features per sample")
-    if labels.dtype.kind not in "iu" or (labels < 0).any():
-        raise ValueError("labels must be non-negative integers")
-    return DenseDataset(x, labels.astype(np.int64))
 
 
 class ClassificationNetwork(FeedForwardNetwork):
